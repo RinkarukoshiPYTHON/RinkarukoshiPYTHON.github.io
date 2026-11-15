@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="description" content="XSS TXD is a free browser-based editor for GTA San Andreas and SA-MP. Edit TXD textures, DFF models, timecyc, handling, weapons and ped animations right in your browser — no install, no PC needed." />
+    <link rel="icon" href="data:," />
+    <title>XSS TXD — Free GTA San Andreas TXD &amp; DFF Editor</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #0a0a0b;
+        --bg-raise: #121214;
+        --bg-card: #161618;
+        --line: #26262a;
+        --line-soft: #1c1c1f;
+        --text: #f2f2f0;
+        --text-dim: #b9b9b4;
+        --text-faint: #8a8a85;
+        --accent: #ffb020;
+        --accent-ink: #171106;
+        --accent-dim: #c98a12;
+        --radius: 14px;
+      }
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
+        font-size: 17px;
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+      }
+      ::selection { background: var(--accent); color: var(--accent-ink); }
+
+      .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+
+      /* ---------- Hero ---------- */
+      .hero {
+        position: relative;
+        overflow: hidden;
+        border-bottom: 1px solid var(--line);
+        background:
+          radial-gradient(640px 320px at 85% -60px, rgba(255, 176, 32, 0.10), transparent 65%),
+          var(--bg);
+      }
+      /* faint transparency-checkerboard nod to texture editing, masked to the corner */
+      .hero::after {
+        content: "";
+        position: absolute;
+        top: 0; right: 0;
+        width: 300px; height: 300px;
+        background-image:
+          linear-gradient(45deg, #1d1d20 25%, transparent 25%),
+          linear-gradient(-45deg, #1d1d20 25%, transparent 25%),
+          linear-gradient(45deg, transparent 75%, #1d1d20 75%),
+          linear-gradient(-45deg, transparent 75%, #1d1d20 75%);
+        background-size: 28px 28px;
+        background-position: 0 0, 0 14px, 14px -14px, -14px 0;
+        opacity: 0.5;
+        -webkit-mask-image: radial-gradient(circle at top right, black, transparent 72%);
+        mask-image: radial-gradient(circle at top right, black, transparent 72%);
+        pointer-events: none;
+      }
+      .hero-inner { position: relative; z-index: 1; padding: 72px 0 64px; }
+      .hero-badge {
+        display: inline-block;
+        font-family: "IBM Plex Mono", ui-monospace, monospace;
+        font-size: 12.5px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--accent);
+        border: 1px solid #3d2f10;
+        background: rgba(255, 176, 32, 0.07);
+        padding: 6px 12px;
+        border-radius: 999px;
+        margin: 0 0 26px;
+      }
+      h1 {
+        font-size: clamp(52px, 11vw, 96px);
+        line-height: 0.95;
+        font-weight: 900;
+        letter-spacing: -0.02em;
+        margin: 0 0 22px;
+      }
+      h1 .txd { color: var(--accent); }
+      .tagline {
+        font-size: clamp(19px, 3.4vw, 25px);
+        line-height: 1.45;
+        color: var(--text-dim);
+        max-width: 640px;
+        margin: 0 0 34px;
+        font-weight: 500;
+      }
+      .cta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 22px; }
+      .btn-open {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        background: var(--accent);
+        color: var(--accent-ink);
+        font-weight: 800;
+        font-size: 18px;
+        text-decoration: none;
+        padding: 16px 30px;
+        border-radius: 12px;
+        min-height: 56px;
+        transition: background 0.15s ease, transform 0.15s ease;
+      }
+      .btn-open:hover { background: #ffc14d; }
+      .btn-open:active { transform: scale(0.98); }
+      .btn-open svg { flex: none; }
+      .cta-note { color: var(--text-faint); font-size: 15px; margin: 0; }
+      .hero-facts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 28px;
+        margin: 44px 0 0;
+        padding: 20px 0 0;
+        border-top: 1px solid var(--line-soft);
+        list-style: none;
+      }
+      .hero-facts li {
+        font-family: "IBM Plex Mono", ui-monospace, monospace;
+        font-size: 13.5px;
+        color: var(--text-dim);
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+      .hero-facts li::before {
+        content: "";
+        width: 7px; height: 7px;
+        border-radius: 2px;
+        background: var(--accent);
+        flex: none;
+      }
+
+      /* ---------- Sections ---------- */
+      section { padding: 68px 0; }
+      section + section { border-top: 1px solid var(--line-soft); }
+      .sec-head { max-width: 680px; margin-bottom: 40px; }
+      .sec-kicker {
+        font-family: "IBM Plex Mono", ui-monospace, monospace;
+        font-size: 12.5px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--accent-dim);
+        margin: 0 0 12px;
+      }
+      h2 {
+        font-size: clamp(30px, 5.5vw, 42px);
+        font-weight: 800;
+        letter-spacing: -0.015em;
+        line-height: 1.12;
+        margin: 0 0 14px;
+      }
+      .sec-lede { color: var(--text-dim); margin: 0; font-size: 17.5px; }
+
+      /* ---------- Features ---------- */
+      .feat-group { margin-bottom: 44px; }
+      .feat-group:last-child { margin-bottom: 0; }
+      .feat-group h3 {
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--text);
+        margin: 0 0 6px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .feat-group h3::after {
+        content: "";
+        flex: 1;
+        height: 1px;
+        background: var(--line);
+      }
+      .feat-list { list-style: none; margin: 0; padding: 0; }
+      .feat-list li {
+        display: grid;
+        grid-template-columns: 240px 1fr;
+        gap: 6px 28px;
+        padding: 15px 2px;
+        border-bottom: 1px solid var(--line-soft);
+      }
+      .feat-list li:last-child { border-bottom: none; }
+      .feat-name { font-weight: 700; font-size: 16.5px; }
+      .feat-desc { color: var(--text-dim); margin: 0; font-size: 16px; }
+
+      /* ---------- Steps ---------- */
+      .steps {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 18px;
+        list-style: none;
+        margin: 0; padding: 0;
+        counter-reset: step;
+      }
+      .steps li {
+        background: var(--bg-card);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 26px 24px 24px;
+      }
+      .step-num {
+        font-family: "IBM Plex Mono", ui-monospace, monospace;
+        font-size: 30px;
+        font-weight: 600;
+        color: var(--accent);
+        display: block;
+        margin-bottom: 14px;
+      }
+      .steps h3 { font-size: 19px; font-weight: 700; margin: 0 0 8px; }
+      .steps p { color: var(--text-dim); margin: 0; font-size: 15.5px; }
+
+      /* ---------- Files ---------- */
+      .file-table { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+      .file-row {
+        display: grid;
+        grid-template-columns: 210px 1fr;
+        gap: 4px 28px;
+        padding: 16px 22px;
+        background: var(--bg-raise);
+      }
+      .file-row:nth-child(even) { background: var(--bg-card); }
+      .file-row + .file-row { border-top: 1px solid var(--line-soft); }
+      .file-name {
+        font-family: "IBM Plex Mono", ui-monospace, monospace;
+        font-size: 15.5px;
+        font-weight: 600;
+        color: var(--accent);
+        word-break: break-all;
+      }
+      .file-desc { color: var(--text-dim); margin: 0; font-size: 15.5px; }
+
+      /* ---------- About / prose ---------- */
+      .prose { max-width: 720px; }
+      .prose p { color: var(--text-dim); margin: 0 0 18px; font-size: 17.5px; }
+      .prose p strong { color: var(--text); }
+      .prose p:last-child { margin-bottom: 0; }
+
+      /* ---------- FAQ ---------- */
+      .faq { max-width: 760px; }
+      .faq details {
+        border-bottom: 1px solid var(--line-soft);
+        padding: 4px 0;
+      }
+      .faq details:first-of-type { border-top: 1px solid var(--line-soft); }
+      .faq summary {
+        cursor: pointer;
+        font-weight: 700;
+        font-size: 17px;
+        padding: 14px 36px 14px 2px;
+        position: relative;
+        list-style: none;
+        min-height: 48px;
+        display: flex;
+        align-items: center;
+      }
+      .faq summary::-webkit-details-marker { display: none; }
+      .faq summary::after {
+        content: "+";
+        position: absolute;
+        right: 6px;
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 22px;
+        color: var(--accent);
+        font-weight: 400;
+      }
+      .faq details[open ] summary::after { content: "–"; }
+      .faq details p { color: var(--text-dim); margin: 0 0 18px; padding: 0 2px; font-size: 16px; max-width: 680px; }
+
+      /* ---------- Bottom CTA + footer ---------- */
+      .bottom-cta {
+        text-align: center;
+        padding: 64px 0;
+        border-top: 1px solid var(--line-soft);
+        background: radial-gradient(560px 260px at 50% 130%, rgba(255, 176, 32, 0.09), transparent 70%);
+      }
+      .bottom-cta h2 { margin-bottom: 12px; }
+      .bottom-cta p { color: var(--text-dim); margin: 0 auto 28px; max-width: 520px; }
+      footer {
+        border-top: 1px solid var(--line);
+        padding: 28px 0 36px;
+        color: var(--text-faint);
+        font-size: 14.5px;
+      }
+      .foot-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 28px;
+        justify-content: space-between;
+        align-items: center;
+      }
+      footer a { color: var(--text-dim); text-decoration: none; padding: 8px 0; display: inline-block; }
+      footer a:hover { color: var(--accent); }
+      .foot-note { margin: 14px 0 0; font-size: 13.5px; line-height: 1.55; }
+
+      /* ---------- Mobile ---------- */
+      @media (max-width: 720px) {
+        .hero-inner { padding: 52px 0 48px; }
+        section { padding: 52px 0; }
+        .feat-list li { grid-template-columns: 1fr; gap: 2px; padding: 14px 2px; }
+        .steps { grid-template-columns: 1fr; }
+        .file-row { grid-template-columns: 1fr; gap: 2px; padding: 14px 18px; }
+        .btn-open { width: 100%; justify-content: center; }
+        .cta-note { text-align: center; width: 100%; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+        .btn-open { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+
+    <!-- ================= HERO ================= -->
+    <header class="hero">
+      <div class="wrap hero-inner">
+        <p class="hero-badge">Free &middot; Browser-based &middot; No install</p>
+        <h1>XSS <span class="txd">TXD</span></h1>
+        <p class="tagline">Edit your GTA San Andreas textures and models right in your browser — no install, no PC needed.</p>
+        <div class="cta-row">
+          <a class="btn-open" href="https://rinkarukoshipython.github.io/xss-txd/">
+            Open the Editor
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+          <p class="cta-note">Works on iOS, Android and PC.</p>
+        </div>
+        <ul class="hero-facts">
+          <li>100% free to use</li>
+          <li>Files never leave your device</li>
+          <li>Made for GTA SA &amp; SA-MP modding</li>
+        </ul>
+      </div>
+    </header>
+
+    <main>
+      <!-- ================= FEATURES ================= -->
+      <section id="features">
+        <div class="wrap">
+          <div class="sec-head">
+            <p class="sec-kicker">Features</p>
+            <h2>Everything you need to mod San Andreas</h2>
+            <p class="sec-lede">XSS TXD packs a full set of editing tools into a single web page. Open it on your phone or computer, load your game files, and start editing — nothing to download, nothing to install.</p>
+          </div>
+
+          <div class="feat-group">
+            <h3>Textures &amp; Models</h3>
+            <ul class="feat-list">
+              <li>
+                <span class="feat-name">TXD / DFF Editor</span>
+                <p class="feat-desc">Open TXD texture archives and DFF models, view every texture inside, replace images, and save your changes back into working game files.</p>
+              </li>
+              <li>
+                <span class="feat-name">Texture Painting Tools</span>
+                <p class="feat-desc">Draw directly on textures with a brush and eraser, add text, place images on top, and manage everything with a layers panel — like a small image editor built for TXD files.</p>
+              </li>
+              <li>
+                <span class="feat-name">3D Preview</span>
+                <p class="feat-desc">See your model in 3D as you work. Rotate, zoom and inspect vehicles and characters with your edits applied live, before you ever launch the game.</p>
+              </li>
+              <li>
+                <span class="feat-name">UV Editor</span>
+                <p class="feat-desc">Fine-tune how textures wrap around a model by adjusting its UV mapping, so decals, paint and details land exactly where you want them.</p>
+              </li>
+              <li>
+                <span class="feat-name">3D Objects</span>
+                <p class="feat-desc">Add simple 3D parts to a model — spoilers, bullbars, roof racks, light bars and more — then move, rotate, scale and color them, and bake them into the downloaded DFF.</p>
+              </li>
+              <li>
+                <span class="feat-name">Sticker Packs</span>
+                <p class="feat-desc">Ready-made sticker sets — logos, flames and tribal designs — that you can place on any texture, then drag, resize and rotate into position.</p>
+              </li>
+              <li>
+                <span class="feat-name">Ped Pose</span>
+                <p class="feat-desc">Pose character (ped) models in the 3D preview — standing, arms raised, sitting, kneeling or walking — to check how a skin looks from every angle.</p>
+              </li>
+              <li>
+                <span class="feat-name">DXT Compression</span>
+                <p class="feat-desc">Compress textures with DXT when you export, keeping file sizes small and performance smooth in-game.</p>
+              </li>
+              <li>
+                <span class="feat-name">ZIP Download</span>
+                <p class="feat-desc">Download a single edited file, or grab everything you worked on at once in a single ZIP archive.</p>
+              </li>
+            </ul>
+          </div>
+
+          <div class="feat-group">
+            <h3>Sky, Weather &amp; Game Data</h3>
+            <ul class="feat-list">
+              <li>
+                <span class="feat-name">Timecyc Editor</span>
+                <p class="feat-desc">Edit timecyc.dat to control the game's sky colors, lighting, fog and draw distance for every weather type and time of day — with a live preview as you adjust.</p>
+              </li>
+              <li>
+                <span class="feat-name">Colorcycle Editor</span>
+                <p class="feat-desc">Adjust the color grading of the mobile version of the game by editing colorcycle.dat, with a live preview of the grade on a sample scene.</p>
+              </li>
+              <li>
+                <span class="feat-name">Weapon Editor</span>
+                <p class="feat-desc">Change damage, range, clip size, accuracy and movement speed for the weapons in weapon.dat.</p>
+              </li>
+              <li>
+                <span class="feat-name">Handling Editor</span>
+                <p class="feat-desc">Tune every vehicle in handling.cfg — top speed, acceleration, mass, traction, brakes, steering lock, suspension and more — across all 210 vehicles in the game.</p>
+              </li>
+              <li>
+                <span class="feat-name">Ped Editor</span>
+                <p class="feat-desc">Adjust pedestrian behavior in pedstats.dat, including how peds flee, fight, defend themselves and react to the player.</p>
+              </li>
+              <li>
+                <span class="feat-name">Presets</span>
+                <p class="feat-desc">One-tap setups to get you started: Drift, Race, Off-road and Realistic handling presets, plus Golden Hour, Foggy Night, Sunset Vibes and Rainy Mood timecyc presets.</p>
+              </li>
+              <li>
+                <span class="feat-name">Batch Editing</span>
+                <p class="feat-desc">Apply a change to every weather, every time of day, or every vehicle at once — and undo the whole batch with a single tap if you change your mind.</p>
+              </li>
+            </ul>
+          </div>
+
+          <div class="feat-group">
+            <h3>Animation</h3>
+            <ul class="feat-list">
+              <li>
+                <span class="feat-name">Animation Editor</span>
+                <p class="feat-desc">Edit ped.ifp animations with real bone editing: pick a bone, rotate it on the X, Y and Z axes, and watch the pose update live in the 3D preview. Assign animations to the walk, run, sprint, jump and idle slots.</p>
+              </li>
+              <li>
+                <span class="feat-name">Naruto Run Preset</span>
+                <p class="feat-desc">A one-tap preset that bends the arms back and leans the body forward for the classic anime-style run — a fun starting point you can fine-tune bone by bone.</p>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= HOW IT WORKS ================= -->
+      <section id="how-it-works">
+        <div class="wrap">
+          <div class="sec-head">
+            <p class="sec-kicker">How it works</p>
+            <h2>From game files to in-game in three steps</h2>
+            <p class="sec-lede">There is no account to create and no software to set up. If you can open a web page, you can use XSS TXD.</p>
+          </div>
+          <ol class="steps">
+            <li>
+              <span class="step-num">01</span>
+              <h3>Upload your files</h3>
+              <p>Open the editor and load the DFF, TXD or data files from your GTA San Andreas installation — straight from your phone or computer storage.</p>
+            </li>
+            <li>
+              <span class="step-num">02</span>
+              <h3>Edit textures, models and game data</h3>
+              <p>Paint textures, preview the model in 3D, add parts and stickers, tune handling and weapons, restyle the sky, or rework a running animation.</p>
+            </li>
+            <li>
+              <span class="step-num">03</span>
+              <h3>Download and install</h3>
+              <p>Save the edited files — individually or as a ZIP — and place them back into your game folder or mod setup. Your changes are ready the next time you play.</p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- ================= SUPPORTED FILES ================= -->
+      <section id="supported-files">
+        <div class="wrap">
+          <div class="sec-head">
+            <p class="sec-kicker">Supported files</p>
+            <h2>The files XSS TXD can open and save</h2>
+            <p class="sec-lede">Every editor preserves the structure of the original file. Entries you don't touch stay exactly as they were, so your downloads remain valid game files.</p>
+          </div>
+          <div class="file-table">
+            <div class="file-row">
+              <span class="file-name">.dff</span>
+              <p class="file-desc">3D model files for vehicles, characters, weapons and objects. Preview them in 3D, add parts, and pose ped models.</p>
+            </div>
+            <div class="file-row">
+              <span class="file-name">.txd</span>
+              <p class="file-desc">Texture dictionaries that hold the images used by models. View, paint, replace and compress the textures inside.</p>
+            </div>
+            <div class="file-row">
+              <span class="file-name">timecyc.dat</span>
+              <p class="file-desc">Sky, lighting and weather data for every time of day. Works in single-player and in SA-MP, where the server sets the time and weather but your file controls how it looks.</p>
+            </div>
+            <div class="file-row">
+              <span class="file-name">colorcycle.dat</span>
+              <p class="file-desc">Color grading data for the mobile version of GTA San Andreas — the overall color treatment applied to the scene.</p>
+            </div>
+            <div class="file-row">
+              <span class="file-name">weapon.dat</span>
+              <p class="file-desc">Weapon statistics: damage, range, ammo per clip, accuracy and movement speed for 53 weapons.</p>
+            </div>
+            <div class="file-row">
+              <span class="file-name">handling.cfg</span>
+              <p class="file-desc">Vehicle physics for all 210 cars, bikes, boats, planes and helicopters — speed, acceleration, grip, brakes, steering and suspension.</p>
+            </div>
+            <div class="file-row">
+              <span class="file-name">pedstats.dat</span>
+              <p class="file-desc">Pedestrian behavior stats — how peds flee, fear, attack, defend and shoot — across 43 ped stat entries.</p>
+            </div>
+            <div class="file-row">
+              <span class="file-name">ped.ifp</span>
+              <p class="file-desc">Character animation files. Edit bone rotations per animation and assign animations to the walk, run, sprint, jump and idle slots.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= ABOUT ================= -->
+      <section id="about">
+        <div class="wrap">
+          <div class="sec-head">
+            <p class="sec-kicker">About</p>
+            <h2>About XSS TXD</h2>
+          </div>
+          <div class="prose">
+            <p>XSS TXD is a free modding tool for <strong>Grand Theft Auto: San Andreas</strong> and <strong>SA-MP</strong>. It brings the jobs that used to require a Windows PC and a stack of separate programs — texture editing, model previewing, handling and weapon tuning, sky editing and animation editing — together in one place: your web browser.</p>
+            <p>Everything runs <strong>entirely on your device</strong>. When you open a file in XSS TXD, it is read and edited locally in the browser — your files are never uploaded to a server, and nothing about your mods is collected or tracked. When you are done, you download the finished file and install it in your game yourself.</p>
+            <p>Because it is a web page, XSS TXD works the same on <strong>iOS, Android and PC</strong>, and it works with the SA-MP launchers and APK setups players already use. Texture and model mods are client-side, so other players see the standard game while you see your own edits. There is nothing to buy and nothing to unlock — every tool in the editor is free to use.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= FAQ ================= -->
+      <section id="faq">
+        <div class="wrap">
+          <div class="sec-head">
+            <p class="sec-kicker">Questions</p>
+            <h2>Frequently asked questions</h2>
+          </div>
+          <div class="faq">
+            <details>
+              <summary>Is XSS TXD really free?</summary>
+              <p>Yes. Every editor — textures, models, timecyc, handling, weapons, peds and animations — is free to use, with no account and nothing to unlock.</p>
+            </details>
+            <details>
+              <summary>Do I need a PC to use it?</summary>
+              <p>No. XSS TXD runs in the browser on your phone or tablet just as well as on a computer. Many players edit their files entirely on their phone and install them into the mobile game or their SA-MP setup.</p>
+            </details>
+            <details>
+              <summary>Are my files uploaded anywhere?</summary>
+              <p>No. Files are opened and edited locally in your browser and are never sent to a server. When you download, the file is generated on your device from your edits.</p>
+            </details>
+            <details>
+              <summary>Will edited data files work in SA-MP?</summary>
+              <p>Texture and model mods (TXD and DFF) work client-side in SA-MP — only you see them. timecyc.dat also works in SA-MP, because the server sets the time and weather while your file controls how they look. Gameplay data such as handling.cfg, weapon.dat and pedstats.dat is ignored by standard SA-MP servers, which use their own values; those edits take effect in single-player.</p>
+            </details>
+            <details>
+              <summary>What if I make a mistake while editing?</summary>
+              <p>The editors include undo and per-entry reset options, and untouched parts of a file are preserved exactly as they were. It is still a good idea to keep a backup copy of your original game files before installing any mod.</p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= BOTTOM CTA ================= -->
+      <div class="bottom-cta">
+        <div class="wrap">
+          <h2>Ready to start modding?</h2>
+          <p>Open the editor, load your first TXD or DFF, and see your changes in 3D — all from your phone or browser.</p>
+          <a class="btn-open" href="https://rinkarukoshipython.github.io/xss-txd/">
+            Open the Editor
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+        </div>
+      </div>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <div class="foot-row">
+          <span>XSS TXD — free GTA San Andreas &amp; SA-MP file editor</span>
+          <a href="https://rinkarukoshipython.github.io/xss-txd/">Open the Editor</a>
+        </div>
+        <p class="foot-note">XSS TXD is an independent fan-made tool and is not affiliated with Rockstar Games or Take-Two Interactive. Grand Theft Auto and San Andreas are trademarks of their respective owners. Always back up your original game files before installing mods.</p>
+      </div>
+    </footer>
+
+  </body>
+</html>
