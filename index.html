@@ -116,6 +116,24 @@
       .btn-open:hover { background: #ffc14d; }
       .btn-open:active { transform: scale(0.98); }
       .btn-open svg { flex: none; }
+      .btn-guides {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        background: transparent;
+        color: var(--text);
+        border: 1px solid var(--line);
+        font-weight: 700;
+        font-size: 18px;
+        text-decoration: none;
+        padding: 15px 28px;
+        border-radius: 12px;
+        min-height: 56px;
+        transition: border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+      }
+      .btn-guides:hover { border-color: var(--accent); color: var(--accent); }
+      .btn-guides:active { transform: scale(0.98); }
+      .btn-guides svg { flex: none; }
       .cta-note { color: var(--text-faint); font-size: 15px; margin: 0; }
       .hero-facts {
         display: flex;
@@ -311,12 +329,12 @@
         .feat-list li { grid-template-columns: 1fr; gap: 2px; padding: 14px 2px; }
         .steps { grid-template-columns: 1fr; }
         .file-row { grid-template-columns: 1fr; gap: 2px; padding: 14px 18px; }
-        .btn-open { width: 100%; justify-content: center; }
+        .btn-open, .btn-guides { width: 100%; justify-content: center; }
         .cta-note { text-align: center; width: 100%; }
       }
       @media (prefers-reduced-motion: reduce) {
         html { scroll-behavior: auto; }
-        .btn-open { transition: none; }
+        .btn-open, .btn-guides { transition: none; }
       }
     </style>
   </head>
@@ -332,6 +350,10 @@
           <a class="btn-open" href="https://rinkarukoshipython.github.io/xss-txd/">
             Open the Editor
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+          <a class="btn-guides" href="https://rinkarukoshipython.github.io/guides.html">
+            Guides
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 20.5V5.5M20 18H6.5A2.5 2.5 0 0 0 4 20.5" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
           </a>
           <p class="cta-note">Works on iOS, Android and PC.</p>
         </div>

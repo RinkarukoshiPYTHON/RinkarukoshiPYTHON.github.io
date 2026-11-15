@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<meta name="description" content="Guides for XSS TXD — how to install GTA San Andreas mods on iPhone with ReSA, and how to use the XSS TXD editor step by step." />
+<link rel="icon" href="data:," />
+<title>XSS TXD Guides — Install Mods on iPhone &amp; How to Use the Editor</title>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9470391542381024" crossorigin="anonymous"></script>
+<style>
+  :root{
+    --bg:#0a0a0a;
+    --bg-2:#111111;
+    --card:#161616;
+    --card-2:#1c1c1c;
+    --line:#2a2a2a;
+    --line-soft:#222222;
+    --text:#f5f5f2;
+    --muted:#b8b8b2;
+    --muted-2:#8f8f89;
+    --accent:#ffb800;
+    --accent-ink:#111111;
+    --accent-soft:rgba(255,184,0,.12);
+    --green:#4ade80;
+    --red:#f87171;
+    --amber:#fbbf24;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height:1.65;
+    font-size:16.5px;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--accent); text-decoration-thickness:1px; text-underline-offset:3px}
+  a:hover{text-decoration-thickness:2px}
+  code, .file{
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size:.88em;
+    background:#242424;
+    border:1px solid #333;
+    padding:.08em .38em;
+    border-radius:6px;
+    white-space:nowrap;
+    color:#ffd34d;
+  }
+  /* ---------- top bar ---------- */
+  .topbar{
+    position:sticky; top:0; z-index:20;
+    background:rgba(10,10,10,.92);
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line-soft);
+  }
+  .topbar-in{
+    max-width:860px; margin:0 auto; padding:10px 16px;
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+  }
+  .brand{font-weight:800; letter-spacing:-.02em; font-size:19px; color:var(--text); text-decoration:none; margin-right:auto; line-height:1}
+  .brand span{color:var(--accent)}
+  .brand small{display:block; font-weight:600; font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted-2); margin-top:3px}
+  .topbar nav{display:flex; gap:8px; flex-wrap:wrap}
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:7px;
+    min-height:40px; padding:9px 16px; border-radius:999px;
+    font-weight:700; font-size:14.5px; text-decoration:none; line-height:1.2;
+    border:1px solid var(--line);
+  }
+  .btn-solid{background:var(--accent); color:var(--accent-ink); border-color:var(--accent)}
+  .btn-ghost{background:transparent; color:var(--text)}
+  .btn:active{transform:translateY(1px)}
+  /* ---------- layout ---------- */
+  .wrap{max-width:860px; margin:0 auto; padding:0 16px 64px}
+  .hero{padding:34px 0 8px}
+  .hero h1{
+    font-size:clamp(30px, 6vw, 44px); line-height:1.08; letter-spacing:-.03em;
+    margin:0 0 14px; font-weight:800;
+  }
+  .hero h1 em{font-style:normal; color:var(--accent)}
+  .hero p{color:var(--muted); font-size:17.5px; margin:0 0 20px; max-width:62ch}
+  .hero-cta{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:8px}
+  .hero-cta .btn{min-height:46px; padding:12px 20px; font-size:15.5px}
+  /* guide picker */
+  .picker{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:22px 0 8px}
+  .pick{
+    display:block; text-decoration:none; color:var(--text);
+    background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+    padding:18px 18px 16px;
+  }
+  .pick .num{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:30px; height:30px; border-radius:9px; background:var(--accent); color:var(--accent-ink);
+    font-weight:800; font-size:15px; margin-bottom:10px;
+  }
+  .pick h2{font-size:18px; margin:0 0 5px; line-height:1.25; letter-spacing:-.01em}
+  .pick p{margin:0; color:var(--muted); font-size:14.5px; line-height:1.5}
+  .pick .go{display:inline-block; margin-top:10px; color:var(--accent); font-weight:700; font-size:14px}
+  /* ---------- guide sections ---------- */
+  section.guide{padding-top:44px; scroll-margin-top:84px}
+  .guide-head{border-top:2px solid var(--accent); padding-top:20px; margin-bottom:6px}
+  .guide-head .kicker{font-size:12px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; color:var(--accent); margin:0 0 8px}
+  .guide-head h2{font-size:clamp(25px,5vw,33px); line-height:1.15; letter-spacing:-.02em; margin:0 0 10px}
+  .guide-head p{color:var(--muted); margin:0; max-width:64ch}
+  h3{font-size:19px; letter-spacing:-.01em; margin:30px 0 8px; line-height:1.3}
+  p{margin:0 0 14px}
+  .muted{color:var(--muted)}
+  /* steps */
+  ol.steps{list-style:none; counter-reset:step; margin:18px 0 6px; padding:0; display:grid; gap:12px}
+  ol.steps > li{
+    counter-increment:step;
+    background:var(--card); border:1px solid var(--line-soft); border-radius:var(--radius);
+    padding:16px 16px 14px 58px; position:relative;
+  }
+  ol.steps > li::before{
+    content:counter(step);
+    position:absolute; left:16px; top:16px;
+    width:28px; height:28px; border-radius:50%;
+    background:var(--accent-soft); border:1px solid rgba(255,184,0,.45); color:var(--accent);
+    display:flex; align-items:center; justify-content:center;
+    font-weight:800; font-size:14.5px;
+  }
+  ol.steps h4{margin:0 0 5px; font-size:16.5px; line-height:1.35}
+  ol.steps p{margin:0 0 8px; color:var(--muted); font-size:15.5px}
+  ol.steps p:last-child{margin-bottom:2px}
+  ol.steps ul{margin:6px 0 4px; padding-left:20px; color:var(--muted); font-size:15.5px}
+  ol.steps li li{margin-bottom:4px}
+  /* callouts */
+  .note{
+    border-radius:var(--radius); padding:15px 17px; margin:16px 0;
+    font-size:15.5px; line-height:1.6;
+  }
+  .note p{margin:0 0 8px}
+  .note p:last-child{margin:0}
+  .note strong{color:var(--text)}
+  .note-honest{background:#1a1607; border:1px solid #4a3a08; color:#e8ddba}
+  .note-honest .note-title{color:var(--amber)}
+  .note-info{background:var(--card-2); border:1px solid var(--line); color:var(--muted)}
+  .note-title{display:block; font-weight:800; font-size:13px; letter-spacing:.1em; text-transform:uppercase; margin-bottom:6px; color:var(--accent)}
+  /* compatibility table -> stacked cards on mobile */
+  .compat{display:grid; gap:10px; margin:16px 0 6px}
+  .compat-row{
+    background:var(--card); border:1px solid var(--line-soft); border-radius:var(--radius);
+    padding:14px 16px; display:grid; grid-template-columns:1fr auto; gap:4px 14px; align-items:start;
+  }
+  .compat-row .what{font-weight:700; font-size:16px}
+  .compat-row .why{grid-column:1 / -1; color:var(--muted); font-size:15px; margin:0}
+  .badge{
+    font-size:12.5px; font-weight:800; letter-spacing:.04em; padding:4px 10px; border-radius:999px; white-space:nowrap;
+  }
+  .badge-yes{background:rgba(74,222,128,.14); color:var(--green); border:1px solid rgba(74,222,128,.4)}
+  .badge-no{background:rgba(248,113,113,.12); color:var(--red); border:1px solid rgba(248,113,113,.4)}
+  /* tools list */
+  .tools{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:16px 0 6px}
+  .tool{background:var(--card); border:1px solid var(--line-soft); border-radius:var(--radius); padding:16px}
+  .tool h4{margin:0 0 5px; font-size:16px}
+  .tool h4 .file{margin-left:2px}
+  .tool p{margin:0; color:var(--muted); font-size:14.5px; line-height:1.55}
+  /* checklist */
+  ul.check{list-style:none; padding:0; margin:12px 0; display:grid; gap:8px}
+  ul.check li{padding-left:28px; position:relative; color:var(--muted); font-size:15.5px}
+  ul.check li::before{content:""; position:absolute; left:2px; top:8px; width:9px; height:9px; border-radius:3px; background:var(--accent)}
+  ul.check li strong{color:var(--text)}
+  /* footer */
+  footer{border-top:1px solid var(--line-soft); margin-top:52px; padding-top:26px}
+  footer .links{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px}
+  footer p{color:var(--muted-2); font-size:14px; max-width:64ch}
+  @media (max-width:640px){
+    .picker{grid-template-columns:1fr}
+    .tools{grid-template-columns:1fr}
+    body{font-size:16px}
+    .topbar-in{padding:10px 14px}
+    .wrap{padding:0 14px 52px}
+    ol.steps > li{padding:15px 14px 13px 52px}
+    ol.steps > li::before{left:13px; top:15px}
+  }
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto}
+    .btn:active{transform:none}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="https://rinkarukoshipython.github.io/">XSS <span>TXD</span><small>Guides</small></a>
+    <nav aria-label="Main links">
+      <a class="btn btn-solid" href="https://rinkarukoshipython.github.io/xss-txd/">Open the Editor</a>
+      <a class="btn btn-ghost" href="https://rinkarukoshipython.github.io/">Home</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="hero">
+    <h1>Guides for <em>XSS TXD</em></h1>
+    <p>Two plain-English guides: how to get your edited mods into GTA San Andreas on iPhone using ReSA, and how to use every tool in the XSS TXD editor, step by step. XSS TXD is a free, browser-based editor — no install, no PC needed.</p>
+    <div class="hero-cta">
+      <a class="btn btn-solid" href="https://rinkarukoshipython.github.io/xss-txd/">Open XSS TXD Editor →</a>
+      <a class="btn btn-ghost" href="https://rinkarukoshipython.github.io/">Back to Home</a>
+    </div>
+
+    <div class="picker">
+      <a class="pick" href="#guide-install">
+        <span class="num">1</span>
+        <h2>Install mods on iPhone (ReSA)</h2>
+        <p>What works in SA-MP, what doesn't, and how to import your edited DFF / TXD files into the game.</p>
+        <span class="go">Read Guide 1 ↓</span>
+      </a>
+      <a class="pick" href="#guide-editor">
+        <span class="num">2</span>
+        <h2>How to use XSS TXD</h2>
+        <p>Upload, edit textures, preview in 3D, use the extra editors, and download your finished files.</p>
+        <span class="go">Read Guide 2 ↓</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- ================= GUIDE 1 ================= -->
+  <section class="guide" id="guide-install">
+    <div class="guide-head">
+      <p class="kicker">Guide 1</p>
+      <h2>How to install mods on iPhone (ReSA)</h2>
+      <p>You edited a car or a skin in XSS TXD and downloaded the files. This guide explains how those files get into GTA San Andreas on your iPhone — and, just as important, which kinds of edits actually work in SA-MP and which ones don't.</p>
+    </div>
+
+    <h3>First, know what kind of mod you have</h3>
+    <p>Not all edited files behave the same way in the game. There are two families:</p>
+    <ul class="check">
+      <li><strong>Texture &amp; model mods</strong> — <span class="file">.txd</span> texture files and <span class="file">.dff</span> model files. These change how a car, skin, or object <em>looks</em>.</li>
+      <li><strong>Data files</strong> — <span class="file">.dat</span> and <span class="file">.cfg</span> files like <span class="file">handling.cfg</span>, <span class="file">weapon.dat</span>, <span class="file">pedstats.dat</span>, <span class="file">timecyc.dat</span> and <span class="file">colorcycle.dat</span>. These change numbers and settings — how cars drive, how weapons behave, how the sky looks.</li>
+    </ul>
+    <p>The good news: texture and model mods are the main thing XSS TXD is built for, and they work well on iPhone. The data files come with honest limits, explained below — read that part before you spend time on them.</p>
+
+    <h3>Texture &amp; model mods in SA-MP: client-side only</h3>
+    <p>TXD and DFF mods are <strong>client-side</strong>. That means the files live on your phone and only change the game on your screen:</p>
+    <ul class="check">
+      <li><strong>Only you see them.</strong> If you put a custom paint job or a name on your car, you see it — other players on the server still see the standard car.</li>
+      <li><strong>They don't change gameplay.</strong> The car drives exactly the same; only its appearance changes. That's why visual mods are generally accepted on SA-MP servers, while gameplay-changing edits can be treated as cheating.</li>
+      <li><strong>No server permission needed.</strong> Because nothing is sent to the server, you don't need the server to support your mod for it to show up for you.</li>
+    </ul>
+    <p>One exception to keep in mind: some servers use SA-MP's custom-model feature (0.3.7-DL style), where the server itself sends models to everyone. That's the server's mods, separate from your own client-side files.</p>
+
+    <h3>Installing your DFF / TXD files with ReSA</h3>
+    <p>On iPhone, most players run GTA San Andreas through ReSA (the SA-MP client for iOS). ReSA keeps the game's files inside its own app container and provides a way to import custom files into the game. The general flow is:</p>
+
+    <ol class="steps">
+      <li>
+        <h4>Finish your edit and download the files</h4>
+        <p>In XSS TXD, download your finished <span class="file">.dff</span> and / or <span class="file">.txd</span> files. On iPhone they land in Safari's downloads — you can find them afterwards in the <strong>Files</strong> app, in the Downloads folder. Keep the file names exactly as they are: the name is how the game knows which car or skin the file replaces.</p>
+      </li>
+      <li>
+        <h4>Open ReSA and find its file import</h4>
+        <p>Open the ReSA app and look for its option to import or add custom files / mods into the game. This is the feature ReSA provides for loading your own DFF and TXD files.</p>
+      </li>
+      <li>
+        <h4>Pick your downloaded files</h4>
+        <p>Use the import to select the <span class="file">.dff</span> and <span class="file">.txd</span> files you downloaded from XSS TXD in the Files app. Import both files if your mod has both — a model usually needs its matching textures to look right.</p>
+      </li>
+      <li>
+        <h4>Restart the game and connect</h4>
+        <p>Close and reopen the game (or reconnect to your server) so it loads the new files. Join your server and spawn or find the car / skin you edited — you should see your version of it.</p>
+      </li>
+      <li>
+        <h4>If it doesn't show up</h4>
+        <p>Check the basics first: the file name must match the original model it replaces, both the DFF and TXD should be imported, and the game needs a full restart after importing. If a mod still won't appear, the file itself may not be compatible — re-download it from XSS TXD and try the import again.</p>
+      </li>
+    </ol>
+
+    <div class="note note-honest">
+      <span class="note-title">Honest note about the exact steps</span>
+      <p>The exact import steps — where the option sits and what the buttons are called — <strong>can vary between ReSA versions</strong>, and updates can move things around. This guide deliberately doesn't name specific menus or buttons, because a label that's right for one version can be wrong for yours. The flow above stays the same either way: <strong>download the files → find ReSA's file import → select the files → restart the game</strong>. If your version looks different, look for anything about importing files or mods in ReSA's settings or file section.</p>
+    </div>
+
+    <h3>What about the .dat editors? Read this first</h3>
+    <p>XSS TXD also includes editors for <span class="file">handling.cfg</span>, <span class="file">weapon.dat</span>, <span class="file">pedstats.dat</span>, <span class="file">timecyc.dat</span> and <span class="file">colorcycle.dat</span>. Here's the honest picture of where those files take effect:</p>
+
+    <div class="compat">
+      <div class="compat-row">
+        <span class="what">TXD / DFF — textures &amp; models</span>
+        <span class="badge badge-yes">Works in SA-MP</span>
+        <p class="why">Client-side visuals. Only you see them, and they install through ReSA's file import.</p>
+      </div>
+      <div class="compat-row">
+        <span class="what">timecyc.dat — sky, weather &amp; lighting look</span>
+        <span class="badge badge-yes">Works in SA-MP</span>
+        <p class="why">The server sets the time and weather, but your own client renders how that looks — so your edited timecyc.dat controls the sky colors, fog and lighting on your screen.</p>
+      </div>
+      <div class="compat-row">
+        <span class="what">handling.cfg — how cars drive</span>
+        <span class="badge badge-no">Not in vanilla SA-MP</span>
+        <p class="why">Vanilla SA-MP ignores your handling.cfg and uses its own standard handling. Your edits work in single-player GTA San Andreas, not in a normal SA-MP session.</p>
+      </div>
+      <div class="compat-row">
+        <span class="what">weapon.dat — weapon stats</span>
+        <span class="badge badge-no">Not in vanilla SA-MP</span>
+        <p class="why">Same story: SA-MP uses its own standard weapon data, so edited damage, range or accuracy don't take effect there. They work in single-player.</p>
+      </div>
+      <div class="compat-row">
+        <span class="what">pedstats.dat — pedestrian behavior</span>
+        <span class="badge badge-no">Not in vanilla SA-MP</span>
+        <p class="why">Also overridden by SA-MP's standard data. Useful for single-player, not for SA-MP gameplay.</p>
+      </div>
+    </div>
+
+    <div class="note note-info">
+      <span class="note-title">And on iPhone specifically</span>
+      <p>Even setting SA-MP aside, edited .dat files are <strong>hard to install on iPhone</strong>. ReSA's game files live inside the app's sandboxed container, which iOS doesn't let other apps — or you, through the Files app — reach into freely. ReSA's import is aimed at model and texture files; there is no simple, reliable route for dropping a custom <span class="file">handling.cfg</span> or <span class="file">weapon.dat</span> into place the way you can on PC. So on iPhone + SA-MP, treat the .dat editors as tools for single-player and PC use, and count on TXD / DFF mods — plus <span class="file">timecyc.dat</span> for the look of the sky — as the ones that work in your setup.</p>
+      <p>Also note: <span class="file">colorcycle.dat</span> is a mobile-format color-grading file. Its effect in ReSA is not confirmed, so don't rely on it there — if you try it, treat it as an experiment.</p>
+    </div>
+
+    <h3>Quick recap</h3>
+    <ul class="check">
+      <li><strong>TXD / DFF mods:</strong> work in SA-MP, only you see them, install via ReSA's file import.</li>
+      <li><strong>timecyc.dat:</strong> works in SA-MP because your client renders the look.</li>
+      <li><strong>handling.cfg, weapon.dat, pedstats.dat:</strong> ignored by vanilla SA-MP and hard to install on iPhone — best for single-player / PC.</li>
+      <li><strong>File names matter:</strong> never rename your downloaded DFF / TXD files.</li>
+    </ul>
+  </section>
+
+  <!-- ================= GUIDE 2 ================= -->
+  <section class="guide" id="guide-editor">
+    <div class="guide-head">
+      <p class="kicker">Guide 2</p>
+      <h2>How to use XSS TXD</h2>
+      <p>XSS TXD runs entirely in your browser, on phone or computer — your files are edited on your device. This walkthrough goes from a stock game file to a finished mod you can install: <a href="https://rinkarukoshipython.github.io/xss-txd/">open the editor</a> and follow along.</p>
+    </div>
+
+    <ol class="steps">
+      <li>
+        <h4>Open the editor and load your files</h4>
+        <p>Go to the <a href="https://rinkarukoshipython.github.io/xss-txd/">XSS TXD editor</a> and upload the files you want to edit:</p>
+        <ul>
+          <li>A <span class="file">.txd</span> file to edit textures (car paint, body graphics, skin clothing, and so on).</li>
+          <li>A <span class="file">.dff</span> file if you also want the 3D preview and model-side tools. A DFF usually pairs with a TXD of the same name — load both for the full picture.</li>
+        </ul>
+        <p>Once loaded, you'll see the model's texture list. Pick the texture you want to change.</p>
+      </li>
+      <li>
+        <h4>Edit the texture</h4>
+        <p>With a texture selected, you can change it in several ways — combine them however you like:</p>
+        <ul>
+          <li><strong>Add text</strong> — type a name, crew tag, or plate-style text onto the texture. You can move it, resize it, rotate it, and style it.</li>
+          <li><strong>Add an image</strong> — place your own picture (a logo, a photo, artwork) onto the texture and position it the same way.</li>
+          <li><strong>Brush</strong> — paint freehand directly on the texture for touch-ups, stripes, or your own drawings.</li>
+          <li><strong>Stickers</strong> — drop in ready-made sticker packs (logos, flames, tribal designs) and drag, resize, and rotate them into place.</li>
+        </ul>
+        <p>Everything you place sits in layers, so you can select, move, lock, or remove each piece separately — and undo is there if something goes wrong.</p>
+      </li>
+      <li>
+        <h4>Check it in the 3D Preview</h4>
+        <p>Open the 3D Preview to see your texture wrapped onto the actual model. Rotate around the car or character and check that text reads the right way, images sit where you intended, and nothing stretches across a panel edge. For ped (character) models, you can also try the built-in poses to see how the skin looks in different stances. Catching a mistake here is much faster than catching it in-game.</p>
+      </li>
+      <li>
+        <h4>Adjust the UVs if something sits wrong</h4>
+        <p>UVs are the map that decides which part of the texture lands on which part of the model. If a design lands in the wrong spot or stretched, use the UV adjustment tools to shift and align it until the 3D Preview looks right. Small moves, then re-check the preview — that's the rhythm.</p>
+      </li>
+      <li>
+        <h4>Optional: add simple 3D parts</h4>
+        <p>In the 3D Preview you can also add simple low-poly parts — such as a spoiler, bullbar, roof rack, or light bar — then move, rotate, scale, and color them. With the option to include 3D objects in the DFF turned on, they're baked into your downloaded model.</p>
+      </li>
+      <li>
+        <h4>Use the extra editors (optional)</h4>
+        <p>Beyond textures and models, the editor's menu includes dedicated editors for the game's data files. Each one follows the same pattern: load your file (or start from the built-in default), make your changes with sliders and pickers while watching a live preview where available, then download the file with its exact original name. See the list below for what each one does — and re-read <a href="#guide-install">Guide 1</a> for where these files actually take effect.</p>
+      </li>
+      <li>
+        <h4>Download your finished files</h4>
+        <p>When you're happy, download your edited <span class="file">.txd</span> and <span class="file">.dff</span> (and any data files you edited). Downloads keep their exact original file names — <span class="file">timecyc.dat</span> stays <span class="file">timecyc.dat</span>, and so on — because the game finds files by name. Don't rename them.</p>
+      </li>
+      <li>
+        <h4>Install them in the game</h4>
+        <p>On iPhone, follow <a href="#guide-install">Guide 1</a>: import the DFF / TXD files through ReSA, restart the game, and check your mod in a server. On PC or single-player, place the files the standard way for your setup, replacing the originals — keep a backup of the originals first so you can always go back.</p>
+      </li>
+    </ol>
+
+    <h3>The extra editors, one by one</h3>
+    <div class="tools">
+      <div class="tool">
+        <h4>Timecyc Editor <span class="file">timecyc.dat</span></h4>
+        <p>Controls how the sky and world look at every time of day, for each weather type: sky and ambient colors, fog, and related values, with a live preview. Ready-made looks like Golden Hour, Foggy Night, Sunset Vibes and Rainy Mood give you a starting point. This is the one data file that also works in SA-MP.</p>
+      </div>
+      <div class="tool">
+        <h4>Colorcycle Editor <span class="file">colorcycle.dat</span></h4>
+        <p>Edits the mobile color-grading values — the color treatment applied over the whole scene — per weather and time of day, with a live grade preview. A mobile-format file; its effect in ReSA is not confirmed.</p>
+      </div>
+      <div class="tool">
+        <h4>Weapon Editor <span class="file">weapon.dat</span></h4>
+        <p>Adjusts damage, range, ammo per clip, accuracy, and move speed for the game's weapons. Best for single-player — vanilla SA-MP uses its own weapon data.</p>
+      </div>
+      <div class="tool">
+        <h4>Handling Editor <span class="file">handling.cfg</span></h4>
+        <p>Tune how vehicles drive: top speed, acceleration, mass, traction / grip, braking, steering lock, suspension, and more, for the full vehicle list — with Drift, Race, Off-road and Realistic presets. Covers turning too, through steering lock and traction. Single-player / PC use in practice.</p>
+      </div>
+      <div class="tool">
+        <h4>Ped Editor <span class="file">pedstats.dat</span></h4>
+        <p>Changes pedestrian behavior stats — how likely peds are to flee, fear, attack strength, defend weakness, shooting rate, and lawfulness — for each ped type. Single-player use; SA-MP overrides these values.</p>
+      </div>
+      <div class="tool">
+        <h4>Animation Editor <span class="file">ped.ifp</span></h4>
+        <p>Works with ped animations: browse or search the animations in a <span class="file">ped.ifp</span> file, assign animations to slots like Walk, Run, Sprint, Jump and Idle, and adjust bone rotations with a live preview — including a one-tap Naruto Run preset. Visual-only editing.</p>
+      </div>
+    </div>
+
+    <div class="note note-info">
+      <span class="note-title">Tips that save time</span>
+      <p><strong>Back up your originals.</strong> Before replacing any game file, keep a copy of the untouched version. If a mod looks wrong, you can restore it in seconds.</p>
+      <p><strong>Change one thing, then check.</strong> Edit, preview in 3D, download, test in-game. Small loops beat one giant edit you can't untangle.</p>
+      <p><strong>Use Undo freely.</strong> Every editor has Undo, and batch edits (like applying a change to all weathers or all vehicles) undo as a single step.</p>
+    </div>
+
+    <div class="hero-cta" style="margin-top:26px">
+      <a class="btn btn-solid" href="https://rinkarukoshipython.github.io/xss-txd/">Start Editing in XSS TXD →</a>
+      <a class="btn btn-ghost" href="#guide-install">Re-read the Install Guide</a>
+    </div>
+  </section>
+
+  <footer>
+    <div class="links">
+      <a class="btn btn-solid" href="https://rinkarukoshipython.github.io/xss-txd/">Open the Editor</a>
+      <a class="btn btn-ghost" href="https://rinkarukoshipython.github.io/">XSS TXD Home</a>
+    </div>
+    <p>XSS TXD is a free, browser-based editor for GTA San Andreas TXD / DFF files and game data files. Your files are edited on your own device. This site uses Google AdSense to show ads, and Google may use cookies to serve ads.</p>
+    <p>GTA, Grand Theft Auto and San Andreas are trademarks of their respective owners. This is a fan-made tool and guide site, not affiliated with Rockstar Games, Take-Two Interactive, SA-MP, or ReSA.</p>
+  </footer>
+
+</div>
+</body>
+</html>
