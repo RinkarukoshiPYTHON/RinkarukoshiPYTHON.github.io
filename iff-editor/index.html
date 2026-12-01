@@ -329,6 +329,52 @@ dialog textarea { width: 100%; min-height: 220px; background: var(--slate-900); 
   .design-tools { width: 52px; }
 }
 
+/* ---------- Face preview (cyberface .png files) ---------- */
+.face {
+  position: fixed; inset: 0; z-index: 15; display: flex; flex-direction: column;
+  background: var(--slate-900); color: var(--chalk);
+}
+.face-top {
+  display: flex; align-items: center; gap: 8px;
+  padding: calc(8px + var(--safe-top)) 12px 8px; background: var(--slate-800); border-bottom: 1px solid var(--slate-600);
+}
+.face-title { font-family: var(--font-head); font-size: 20px; font-weight: 600; }
+.face-top .spacer { flex: 1; }
+.face-seg { display: flex; gap: 4px; }
+.face-seg .btn.active { background: var(--maple); color: #fff; border-color: var(--maple); }
+.face-body { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.face-view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.face-canvas-wrap {
+  flex: 1; min-height: 220px; display: grid; place-items: center; padding: 12px;
+  background:
+    linear-gradient(45deg, #20242e 25%, transparent 25%, transparent 75%, #20242e 75%),
+    linear-gradient(45deg, #20242e 25%, #161c27 25%, #161c27 75%, #20242e 75%);
+  background-size: 24px 24px; background-position: 0 0, 12px 12px;
+}
+.face-canvas-wrap canvas { max-width: 100%; max-height: 100%; box-shadow: 0 0 0 1px var(--slate-600), 0 8px 30px rgba(0, 0, 0, 0.5); display: block; }
+.face-strip {
+  flex: none; display: flex; gap: 8px; padding: 10px 12px calc(10px + var(--safe-bottom));
+  background: var(--slate-800); border-top: 1px solid var(--slate-600); overflow-x: auto; -webkit-overflow-scrolling: touch;
+}
+.face-thumb {
+  flex: none; width: 64px; min-height: 64px; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 4px; background: none; border: 2px solid transparent; border-radius: var(--radius-sm);
+  color: var(--chalk-dim); cursor: pointer; touch-action: manipulation;
+}
+.face-thumb.selected { border-color: var(--maple); color: var(--chalk); }
+.face-thumb canvas { width: 56px; height: 56px; border-radius: 4px; background: #000; object-fit: contain; }
+.face-thumb span { font-size: 11.5px; font-weight: 600; max-width: 60px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.face-meta { flex: none; padding: 8px 12px 0; font-size: 13px; color: var(--chalk-dim); }
+.face-3d-note {
+  flex: 1; min-height: 220px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 8px; padding: 24px; text-align: center; color: var(--chalk-dim);
+}
+.face-3d-note h3 { font-size: 18px; color: var(--chalk); margin: 0; }
+.face-3d-note p { margin: 0; font-size: 14px; max-width: 340px; }
+.face-busy {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 12px;
+  background: rgba(22, 28, 39, 0.72); font-weight: 600; z-index: 8;
+}
 </style>
 </head>
 <body>
@@ -346,6 +392,7 @@ dialog textarea { width: 100%; min-height: 220px; background: var(--slate-900); 
         Download <span id="changeBadge" class="badge" hidden>0</span>
       </button>
       <button id="btnDesign" class="btn" title="Canva-style UI editor">Design</button>
+      <button id="btnFace" class="btn" title="Cyberface preview">Face</button>
     </div>
   </header>
 
@@ -476,6 +523,34 @@ dialog textarea { width: 100%; min-height: 220px; background: var(--slate-900); 
       <div id="dBusy" class="design-busy" hidden><div class="spinner"></div><span id="dBusyText">Working…</span></div>
     </div>
     <input id="dImageInput" type="file" accept="image/*" hidden>
+  </section>
+
+  <!-- Face preview: 2D textures + 3D view for cyberface (.png) files -->
+  <section id="face" class="face" hidden aria-label="Face preview">
+    <div class="face-top">
+      <button id="fBack" class="btn icon" title="Back" aria-label="Back"></button>
+      <span class="face-title">Face</span>
+      <span id="fFileLabel" class="muted design-board"></span>
+      <span class="spacer"></span>
+      <div class="face-seg" role="group" aria-label="View">
+        <button id="fTab2d" class="btn small active">2D</button>
+        <button id="fTab3d" class="btn small">3D</button>
+      </div>
+    </div>
+    <div class="face-body">
+      <div class="face-view" id="fView2d">
+        <div class="face-meta" id="fMeta"></div>
+        <div class="face-canvas-wrap"><canvas id="fCanvas"></canvas></div>
+        <div class="face-strip" id="fStrip"></div>
+      </div>
+      <div class="face-view" id="fView3d" hidden>
+        <div class="face-3d-note" id="f3dNote">
+          <h3>3D not available</h3>
+          <p>Positions live in the app, not in this file — so the face can't be built in 3D here. The 2D textures show the face.</p>
+        </div>
+      </div>
+      <div id="fBusy" class="face-busy" hidden><div class="spinner"></div><span id="fBusyText">Working…</span></div>
+    </div>
   </section>
 
   <input id="fileInput" type="file" hidden>
@@ -5961,6 +6036,201 @@ wire();
 window.__design = { open, close, exportDesign };
 
 return { open, close, exportDesign };
+})();
+
+// ===== js/ui/face.js =====
+__m.js_ui_face_js = (() => {
+// Face preview — 2D textures + 3D view for cyberface (.png) files.
+//
+// What it does: when a cyberface file is open, shows every texture as a thumbnail
+// strip (tap one to see it large). The biggest texture — the 512x512 face — is shown
+// first. The 3D tab is honest about its limit: the face mesh positions are NOT in
+// the .iff file (the mesh carries indices, UVs and normals, but the positions live
+// in the app's shared base head), so a true 3D render from the file alone is not
+// possible and the view says so instead of showing a wrong/garbled mesh.
+//
+// Safety: read-only. Never touches the archive bytes, never writes, never builds.
+
+const { analyzePayload, decodeTexLevel } = __m.js_tex_texture_js;
+const { rgbaToCanvas } = __m.js_ui_imageio_js;
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const h8 = (v) => (v >>> 0).toString(16).padStart(8, '0');
+const tick = () => new Promise((r) => setTimeout(r, 16));
+
+const appState = () => (window.__iff ? window.__iff.state : null);
+
+const F = {
+  archive: null, open: false,
+  texList: [],      // { entry, tex, data, rgba, w, h, name }
+  selIdx: -1,
+  view: '2d',
+};
+
+function isCyberface(a) {
+  if (!a || a.kind !== 'oldgen') return false;
+  // Cyberface files are named pngNNNN.iff. (A 512x512 texture alone is NOT a
+  // reliable signal — court files have those too — so the name is the check.)
+  return /^png\d+\.iff$/i.test((a.fileName || '').toLowerCase());
+}
+
+function thumbCanvas(rgba, w, h) {
+  const c = document.createElement('canvas');
+  c.width = 56; c.height = 56;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 56, 56);
+  const src = rgbaToCanvas(rgba, w, h);
+  const sc = Math.min(56 / w, 56 / h);
+  const dw = Math.max(1, Math.round(w * sc)), dh = Math.max(1, Math.round(h * sc));
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(src, Math.round((56 - dw) / 2), Math.round((56 - dh) / 2), dw, dh);
+  return c;
+}
+
+async function loadTextures() {
+  const a = F.archive;
+  // Only the real texture entries (textures/<file>/<hash>.tex). The archive also
+  // exposes raw section payloads (files/<id>/section0.bin, section1.bin) and
+  // analyzePayload misreads some of them as tiny textures — those are not textures
+  // the user should see, so they are skipped here.
+  const entries = a.entries.filter((e) => !e.isDir && !e.deleted && a.displayName(e).startsWith('textures/'));
+  const found = [];
+  let n = 0;
+  for (const e of entries) {
+    let data = null;
+    try { data = await a.read(e); } catch { continue; }
+    let an = null;
+    try { an = (a.describe && a.describe(e, data)) || analyzePayload(data, a.displayName(e)); } catch { continue; }
+    if (!an || an.type !== 'texture' || !an.tex) continue;
+    const tex = an.tex;
+    let lvl = null;
+    try { lvl = decodeTexLevel(data, tex, 0); } catch { continue; }
+    // Skip textures whose layout could not be resolved (no decodable pixels).
+    if (!lvl || !lvl.rgba || !lvl.w || !lvl.h) continue;
+    found.push({ entry: e, tex, data, rgba: lvl.rgba, w: lvl.w, h: lvl.h,
+      name: tex.hash != null ? h8(tex.hash) : a.displayName(e).split('/').pop() });
+    if (++n % 8 === 0) { $('fBusyText').textContent = `Loading textures… ${n}`; await tick(); }
+  }
+  // Biggest first — the 512x512 face texture is the one the user wants to see.
+  found.sort((x, y) => (y.w * y.h) - (x.w * x.h));
+  F.texList = found;
+  F.selIdx = found.length ? 0 : -1;
+}
+
+function renderStrip() {
+  const strip = $('fStrip');
+  strip.innerHTML = '';
+  F.texList.forEach((t, i) => {
+    const b = document.createElement('button');
+    b.className = `face-thumb${i === F.selIdx ? ' selected' : ''}`;
+    b.title = t.name;
+    b.appendChild(thumbCanvas(t.rgba, t.w, t.h));
+    const nm = document.createElement('span');
+    nm.textContent = t.name;
+    b.appendChild(nm);
+    b.addEventListener('click', () => { F.selIdx = i; renderMain(); renderStrip(); });
+    strip.appendChild(b);
+  });
+}
+
+function renderMain() {
+  const cv = $('fCanvas');
+  const t = F.texList[F.selIdx];
+  const meta = $('fMeta');
+  if (!t) {
+    meta.textContent = 'No textures in this file.';
+    cv.width = 1; cv.height = 1;
+    return;
+  }
+  meta.textContent = `${t.name} · ${t.w} × ${t.h}`;
+  const src = rgbaToCanvas(t.rgba, t.w, t.h);
+  // Fit the texture into the available wrap without upscaling past 2x.
+  const wrap = cv.parentElement;
+  const availW = Math.max(120, wrap.clientWidth - 24);
+  const availH = Math.max(120, wrap.clientHeight - 24);
+  const sc = Math.min(availW / t.w, availH / t.h, 2);
+  cv.width = Math.max(1, Math.round(t.w * sc));
+  cv.height = Math.max(1, Math.round(t.h * sc));
+  const ctx = cv.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  ctx.drawImage(src, 0, 0, cv.width, cv.height);
+}
+
+function showView(v) {
+  F.view = v;
+  $('fTab2d').classList.toggle('active', v === '2d');
+  $('fTab3d').classList.toggle('active', v === '3d');
+  $('fView2d').hidden = v !== '2d';
+  $('fView3d').hidden = v !== '3d';
+  if (v === '2d') renderMain();
+}
+
+async function open() {
+  const st = appState();
+  if (!st || !st.archive) { toast('Open an .iff file first.'); return; }
+  if (!isCyberface(st.archive)) { toast('Not a cyberface file.'); return; }
+  F.archive = st.archive;
+  F.open = true;
+  $('fFileLabel').textContent = st.archive.fileName || '';
+  $('face').hidden = false;
+  showView('2d');
+  $('fBusy').hidden = false;
+  try {
+    await loadTextures();
+    if (!F.texList.length) toast('No textures in this file.', 'error');
+  } catch (err) { toast(err.message, 'error'); } finally { $('fBusy').hidden = true; }
+  renderStrip();
+  renderMain();
+}
+
+function close() {
+  $('face').hidden = true;
+  F.open = false;
+  F.archive = null;
+  F.texList = [];
+  F.selIdx = -1;
+}
+
+function toast(msg, kind = '') {
+  const t = $('toast');
+  if (!t) return;
+  t.textContent = msg; t.className = `toast ${kind}`; t.hidden = false;
+  clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, kind === 'error' ? 6000 : 2800);
+}
+
+function syncButton() {
+  const st = appState();
+  const show = !!(st && st.archive && isCyberface(st.archive));
+  $('btnFace').style.display = show ? '' : 'none';
+}
+
+function wire() {
+  const back = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  back.setAttribute('viewBox', '0 0 24 24');
+  back.setAttribute('width', '20'); back.setAttribute('height', '20');
+  back.innerHTML = '<path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
+  $('fBack').appendChild(back);
+  $('btnFace').addEventListener('click', open);
+  $('fBack').addEventListener('click', close);
+  $('fTab2d').addEventListener('click', () => showView('2d'));
+  $('fTab3d').addEventListener('click', () => showView('3d'));
+  window.addEventListener('resize', () => { if (F.open && F.view === '2d') renderMain(); });
+  // Show the Face button only when a cyberface file is open. The file name in the
+  // app bar changes whenever a new archive opens, so watch it.
+  syncButton();
+  const nameEl = $('fileName');
+  if (nameEl && window.MutationObserver) {
+    new MutationObserver(syncButton).observe(nameEl, { childList: true, characterData: true, subtree: true });
+  }
+}
+wire();
+
+// expose for debugging / automated tests (same pattern as window.__iff)
+window.__face = { open, close, isCyberface };
+
+return { open, close, isCyberface };
 })();
 
 // ===== js/main.js =====
