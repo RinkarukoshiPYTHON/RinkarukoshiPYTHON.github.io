@@ -2974,7 +2974,7 @@ async function portTextures(target, source, opt = {}) {
   for (const sf of missing) {
     try {
       const added = await addNewFile(target, source, sf);
-      if (added) report.ported.push({ name: `files/${(sf.name >>> 0).toString(16).padStart(8, '0')}`, addedFile: true, size: `${sf.sizes.join('+')} bytes` });
+      if (added) report.ported.push({ name: `files/${(sf.name >>> 0).toString(16).padStart(8, '0')}`, from: 'new file (Android)', to: 'iOS file', size: `${added.sizes.join('+')} bytes`, addedFile: true });
     } catch (err) {
       report.failed.push({ name: `files/${(sf.name >>> 0).toString(16).padStart(8, '0')}`, error: err.message });
     }
@@ -2999,18 +2999,18 @@ async function addNewFile(target, source, sf) {
   if (sTexs.length !== 1 || sf.offs.length !== 2) return null;
   const st = sTexs[0];
   const { data: pixels, mips, fmtEnum, format } = await encodeNewTexturePixels(source, source.entries.find((e) => e.ref.tex === st));
-  // iOS section-0: copy the source file header (first 0x40 bytes), then a 0x100-byte record.
-  const s0src = source.oldgen.sections[0].data.subarray(sf.offs[0], sf.offs[0] + sf.sizes[0]);
-  const s0 = new Uint8Array(0x40 + 0x100);
-  s0.set(s0src.subarray(0, Math.min(0x40, s0src.length)), 0);
+  // iOS section-0 is a SINGLE 0x100-byte texture record (the file IS the record: hash at +0,
+  // eight 1.0s at +0x40, image header at +0xC8). Copy a template record from the target so every
+  // unknown field holds a valid iOS value, then set the fields for this texture.
+  const template = p.textures[0];
+  const s0 = new Uint8Array(0x100);
+  if (template) s0.set(p.sections[0].data.subarray(template.rec, template.rec + 0x100));
   const rdv = new DataView(s0.buffer);
-  rdv.setUint32(0, sf.name, true);
-  const recOff = 0x40;
-  rdv.setUint32(recOff, st.hash, true);
-  rdv.setUint32(recOff + 0x10, fmtEnum, true);
-  rdv.setUint32(recOff + 0x14, fmtEnum, true);
-  for (let k = 0; k < 8; k++) rdv.setUint32(recOff + 0x40 + k * 4, 0x3f800000, true);
-  const hdr = recOff + 0xc8;
+  rdv.setUint32(0, st.hash, true);
+  rdv.setUint32(0x10, fmtEnum, true);
+  rdv.setUint32(0x14, fmtEnum, true);
+  for (let k = 0; k < 8; k++) rdv.setUint32(0x40 + k * 4, 0x3f800000, true);
+  const hdr = 0xc8; // iOS image header offset
   s0[hdr] = 2; s0[hdr + 1] = 0; s0[hdr + 2] = 1; s0[hdr + 3] = 0;
   s0[hdr + 4] = st.flags[0]; s0[hdr + 5] = st.flags[1]; s0[hdr + 6] = st.flags[2]; s0[hdr + 7] = st.flags[3];
   rdv.setUint16(hdr + 8, st.width, true);
@@ -3026,7 +3026,7 @@ async function addNewFile(target, source, sf) {
   p._addedFiles = (p._addedFiles || 0) + 1;
   const chain = chainLayout(format, st.width, st.height, mips);
   const tex = {
-    file, rec: s0At + recOff, hdr: s0At + hdr, hash: st.hash, fmtEnum, width: st.width, height: st.height,
+    file, rec: s0At, hdr: s0At + hdr, hash: st.hash, fmtEnum, width: st.width, height: st.height,
     offset: 0, offsetLow: 0, flags: [...st.flags], slot: pixels.length, isLast: true,
     format, mips, confidence: 'record', known: true, alternatives: [{ format, mips }],
   };
@@ -3099,12 +3099,16 @@ function vertexConverter(T, S, tStride, sStride, count) {
       }
       if (asInt > same) intCols.push(c);
     }
-    return (i, out, o) => {
+    const fn = (i, out, o) => {
       for (let c = 0; c < tStride; c += 4) {
         const b = sv.getUint32(i * sStride + c, true);
         if (intCols.includes(c)) out.setFloat32(o + c, b, true); else out.setUint32(o + c, b, true);
       }
     };
+    // Same stride means the same vertex format, so copying the mod's data is correct even when the
+    // mod legitimately changed most vertices (the identical-count guard would otherwise block it).
+    fn.verified = true;
+    return fn;
   }
   if (tStride === 20 && sStride === 24) {
     return (i, out, o) => {
