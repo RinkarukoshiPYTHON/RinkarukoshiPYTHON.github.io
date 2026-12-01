@@ -5,23 +5,21 @@ on:
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: macos-13
     steps:
       - name: Check out repo
         uses: actions/checkout@v4
-
       - name: Compile XSSModMenu dylib (arm64 iOS)
         run: |
           xcrun -sdk iphoneos clang -arch arm64 \
-            -dynamiclib -mios-version-min=12.0 \
-            -framework UIKit -framework Foundation \
-            -undefined dynamic_lookup \
-            -I nba2k20-ios/modmenu \
-            -o XSSModMenu.dylib \
-            nba2k20-ios/modmenu/XSSModMenu.mm
+          -dynamiclib -mios-version-min=12.0 \
+          -framework UIKit -framework Foundation \
+          -undefined dynamic_lookup \
+          -I nba2k20-ios/modmenu \
+          -o XSSModMenu.dylib \
+          nba2k20-ios/modmenu/XSSModMenu.mm
           ls -la XSSModMenu.dylib
           file XSSModMenu.dylib
-
       - name: Upload dylib artifact
         uses: actions/upload-artifact@v4
         with:
