@@ -246,6 +246,78 @@ dialog textarea { width: 100%; min-height: 220px; background: var(--slate-900); 
 .port-list li { margin: 2px 0; }
 .note.warn { color: var(--warn, #e8a33d); }
 
+/* ---------- Design mode (Canva-style UI editor) ---------- */
+.design {
+  position: fixed; inset: 0; z-index: 15; display: flex; flex-direction: column;
+  background: var(--slate-900); color: var(--chalk);
+}
+.design-top {
+  display: flex; align-items: center; gap: 8px;
+  padding: calc(8px + var(--safe-top)) 12px 8px; background: var(--slate-800); border-bottom: 1px solid var(--slate-600);
+}
+.design-title { font-family: var(--font-head); font-size: 20px; font-weight: 600; }
+.design-board { font-size: 12.5px; }
+.design-top .spacer { flex: 1; }
+.design-body { flex: 1; min-height: 0; display: flex; position: relative; }
+.design-tools {
+  width: 56px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 8px 0; background: var(--slate-800); border-right: 1px solid var(--slate-600); overflow-y: auto;
+}
+.dtool {
+  width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center;
+  background: none; border: 1px solid transparent; border-radius: var(--radius-sm);
+  color: var(--chalk-dim); cursor: pointer; touch-action: manipulation;
+}
+.dtool:active { background: var(--slate-600); }
+.dtool.active { color: var(--maple); border-color: var(--maple); }
+.dtool:disabled { opacity: 0.35; }
+.dtool.small { width: 40px; height: 40px; }
+.design-stage { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--slate-900); }
+.design-scroll { flex: 1; min-height: 0; overflow: auto; display: grid; place-items: center; padding: 16px; -webkit-overflow-scrolling: touch; }
+#dCanvas { touch-action: none; background: #000; box-shadow: 0 0 0 1px var(--slate-600), 0 8px 30px rgba(0, 0, 0, 0.5); display: block; }
+.design-zoom {
+  display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px;
+  background: var(--slate-800); border-top: 1px solid var(--slate-600);
+}
+.design-zoom .muted { font-size: 13px; min-width: 44px; text-align: center; }
+.design-props {
+  width: 280px; flex: none; overflow-y: auto; padding: 14px; background: var(--slate-800);
+  border-left: 1px solid var(--slate-600); -webkit-overflow-scrolling: touch;
+}
+.design-props h3 { font-size: 18px; margin: 0 0 8px; overflow-wrap: anywhere; }
+.design-props input[type=color] { width: 100%; min-height: var(--tap); padding: 2px; background: var(--slate-800); border: 1px solid var(--slate-500); border-radius: var(--radius-sm); }
+.design-layers {
+  position: absolute; left: 56px; top: 0; bottom: 0; width: min(300px, 82vw); z-index: 5;
+  display: flex; flex-direction: column; background: var(--slate-800); border-right: 1px solid var(--slate-600);
+  box-shadow: 8px 0 30px rgba(0, 0, 0, 0.4);
+}
+.design-layers-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-bottom: 1px solid var(--slate-600); font-family: var(--font-head); font-size: 18px; font-weight: 600; }
+.design-layer-list { list-style: none; margin: 0; padding: 4px 0; overflow-y: auto; flex: 1; -webkit-overflow-scrolling: touch; }
+.design-layer {
+  display: flex; align-items: center; gap: 8px; padding: 8px 10px; cursor: pointer; min-height: 60px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+}
+.design-layer.selected { background: var(--slate-600); }
+.design-layer.hidden-el .design-layer-name { opacity: 0.45; text-decoration: line-through; }
+.design-thumb { width: 48px; height: 48px; flex: none; border-radius: 6px; background: #000; object-fit: contain; }
+.design-layer-name { flex: 1; min-width: 0; font-weight: 600; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.design-busy {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 12px;
+  background: rgba(22, 28, 39, 0.72); font-weight: 600; z-index: 8;
+}
+@media (max-width: 700px) {
+  .design-board { display: none; }
+  .design-props {
+    position: fixed; left: 0; right: 0; bottom: 0; width: auto; max-height: 55vh; z-index: 6;
+    border-left: 0; border-top: 1px solid var(--slate-600); border-radius: 16px 16px 0 0;
+    transform: translateY(105%); transition: transform 0.2s ease; box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.5);
+    padding-bottom: calc(14px + var(--safe-bottom));
+  }
+  .design-props.open { transform: translateY(0); }
+  .design-layers { left: 52px; }
+  .design-tools { width: 52px; }
+}
+
 </style>
 </head>
 <body>
@@ -262,6 +334,7 @@ dialog textarea { width: 100%; min-height: 220px; background: var(--slate-900); 
       <button id="btnDownload" class="btn primary" disabled>
         Download <span id="changeBadge" class="badge" hidden>0</span>
       </button>
+      <button id="btnDesign" class="btn" title="Canva-style UI editor">Design</button>
     </div>
   </header>
 
@@ -342,6 +415,51 @@ dialog textarea { width: 100%; min-height: 220px; background: var(--slate-900); 
     <button data-pane="viewer">Preview</button>
     <button data-pane="inspector">Inspect &amp; edit</button>
   </nav>
+
+  <!-- Design mode: Canva-style UI editor for the open .iff -->
+  <section id="design" class="design" hidden aria-label="Design mode">
+    <div class="design-top">
+      <button id="dBack" class="btn icon" title="Back" aria-label="Back"></button>
+      <span class="design-title">Design</span>
+      <span id="dBoardLabel" class="muted design-board">844 × 390</span>
+      <span class="spacer"></span>
+      <button id="dOrient" class="btn icon" title="Rotate artboard" aria-label="Rotate artboard"></button>
+      <button id="dPropsToggle" class="btn icon" title="Properties" aria-label="Properties"></button>
+      <button id="dExport" class="btn primary">Export .iff</button>
+    </div>
+    <div class="design-body">
+      <div class="design-tools" role="toolbar" aria-label="Tools">
+        <button data-tool="select" class="dtool active" title="Select" aria-label="Select"></button>
+        <button data-tool="text" class="dtool" title="Text" aria-label="Text"></button>
+        <button data-tool="image" class="dtool" title="Image" aria-label="Image"></button>
+        <button data-tool="rect" class="dtool" title="Rectangle" aria-label="Rectangle"></button>
+        <button data-tool="circle" class="dtool" title="Circle" aria-label="Circle"></button>
+        <button id="dToolColor" class="dtool" title="Color" aria-label="Color"></button>
+        <button id="dToolLayers" class="dtool" title="Layers" aria-label="Layers"></button>
+        <button id="dUndo" class="dtool" title="Undo" aria-label="Undo" disabled></button>
+        <button id="dRedo" class="dtool" title="Redo" aria-label="Redo" disabled></button>
+      </div>
+      <div class="design-stage" id="dStage">
+        <div class="design-scroll">
+          <canvas id="dCanvas"></canvas>
+        </div>
+        <div class="design-zoom">
+          <button id="dZoomFit" class="btn small">Fit</button>
+          <button id="dZoom1" class="btn small">1:1</button>
+          <button id="dZoomOut" class="btn small" aria-label="Zoom out">−</button>
+          <button id="dZoomIn" class="btn small" aria-label="Zoom in">+</button>
+          <span id="dZoomLabel" class="muted">100%</span>
+        </div>
+      </div>
+      <aside class="design-props" id="dProps" aria-label="Properties"></aside>
+      <div class="design-layers" id="dLayers" hidden>
+        <div class="design-layers-head"><span>Layers</span><button id="dLayersClose" class="btn icon" title="Close" aria-label="Close"></button></div>
+        <ul id="dLayerList" class="design-layer-list"></ul>
+      </div>
+      <div id="dBusy" class="design-busy" hidden><div class="spinner"></div><span id="dBusyText">Working…</span></div>
+    </div>
+    <input id="dImageInput" type="file" accept="image/*" hidden>
+  </section>
 
   <input id="fileInput" type="file" hidden>
   <input id="imageInput" type="file" accept="image/*" hidden>
@@ -2770,6 +2888,18 @@ const texEntries = (arc) => arc.entries.filter((e) => e.kind === 'oldgen' && e.r
  * start in that section). This is how new textures/parts are added: data goes at the end of the
  * owning file's range, so only files after it move.
  */
+// A file's size in a section is the distance to the next file's start in that section (the last
+// file runs to the end of the section). Recompute after any insertion so no file's size goes
+// stale and overlaps the file that follows it.
+function recomputeFileSizes(p, si, pts) {
+  const sec = p.sections[si];
+  const offsets = pts ?? [...new Set(p.files.filter((f) => f.offs.length > si).map((f) => f.offs[si]))].sort((a, b) => a - b);
+  for (const f of p.files) if (f.offs.length > si) {
+    const a = f.offs[si], nxt = offsets.find((x) => x > a);
+    f.sizes[si] = (nxt === undefined ? sec.usize : nxt) - a;
+  }
+}
+
 function insertSectionBytes(target, si, at, bytes) {
   const p = target.oldgen;
   const sec = p.sections[si];
@@ -2784,10 +2914,7 @@ function insertSectionBytes(target, si, at, bytes) {
     if (f.offs.length > si && f.offs[si] >= at) f.offs[si] += bytes.length;
   }
   const pts = [...new Set(p.files.filter((f) => f.offs.length > si).map((f) => f.offs[si]))].sort((a, b) => a - b);
-  for (const f of p.files) if (f.offs.length > si) {
-    const a = f.offs[si], nxt = pts.find((x) => x > a);
-    f.sizes[si] = (nxt === undefined ? sec.usize : nxt) - a;
-  }
+  recomputeFileSizes(p, si, pts);
   // Shift archive entries that point at or after the insertion point, and keep their lengths in
   // sync with the files they belong to.
   for (const e of target.entries) {
@@ -3024,6 +3151,10 @@ async function addNewFile(target, source, sf) {
   const file = { index: p.files.length, name: sf.name, type: sf.type, offs: [s0At, s1At], sizes: [s0.length, pixels.length] };
   p.files.push(file);
   p._addedFiles = (p._addedFiles || 0) + 1;
+  // The new file now sits after the previous last file in both sections — recompute sizes so the
+  // previous last file no longer extends into the new file's range.
+  recomputeFileSizes(p, 0);
+  recomputeFileSizes(p, 1);
   const chain = chainLayout(format, st.width, st.height, mips);
   const tex = {
     file, rec: s0At, hdr: s0At + hdr, hash: st.hash, fmtEnum, width: st.width, height: st.height,
@@ -3295,6 +3426,10 @@ function layoutDiffs(tBytes, sBytes) {
       if (!plainFloat(A[ia], FA[ia]) || !plainFloat(B[ib], FB[ib])) continue;
       const fa = +FA[ia].toPrecision(6), fb = +FB[ib].toPrecision(6);
       if (PLATFORM_PAIRS.has(`${fa}|${fb}`)) continue;
+      // Safety: an extreme jump (over 100x in either direction, on values bigger than 1) is far
+      // more likely a misaligned field than a deliberate edit — a wrong value here can put a UI
+      // element miles off-screen or break a scale, so leave the original alone.
+      if (Math.abs(fa) > 1 && Math.abs(fb) > 1 && (Math.abs(fb) > 100 * Math.abs(fa) || Math.abs(fb) < Math.abs(fa) / 100)) continue;
       edits.push({ word: ia, from: A[ia], to: B[ib], fa, fb });
     }
   }
@@ -4249,7 +4384,52 @@ async function zlibCompress(data) {
  * and trailing data shift and the header is updated. When a section grew, its descriptor's
  * uncompressed size is updated too.
  */
+/**
+ * Safety net: verify the parsed oldgen structure is self-consistent BEFORE buildOldgen writes
+ * anything. A corrupt file table, a texture pointing outside its file, or a vertex buffer running
+ * past its file can crash the game on load — so if any check fails, throw instead of producing
+ * a file that could break the user's app.
+ */
+function validateOldgen(parsed) {
+  const bad = [];
+  const h8 = (v) => (v >>> 0).toString(16).padStart(8, '0');
+  for (const f of parsed.files) {
+    for (let s = 0; s < f.offs.length; s++) {
+      const sec = parsed.sections[s];
+      if (!sec) { bad.push(`file ${h8(f.name)}: section ${s} does not exist`); continue; }
+      if (f.offs[s] < 0 || f.sizes[s] < 0 || f.offs[s] + f.sizes[s] > sec.usize)
+        bad.push(`file ${h8(f.name)} sec${s}: range [${f.offs[s]}, ${f.offs[s] + f.sizes[s]}) outside section (usize ${sec.usize})`);
+    }
+  }
+  for (let s = 0; s < parsed.sections.length; s++) {
+    const ranges = parsed.files.filter((f) => f.offs.length > s)
+      .map((f) => ({ off: f.offs[s], end: f.offs[s] + f.sizes[s], name: h8(f.name) }))
+      .sort((a, b) => a.off - b.off);
+    for (let i = 1; i < ranges.length; i++)
+      if (ranges[i].off < ranges[i - 1].end)
+        bad.push(`sec${s} overlap: ${ranges[i - 1].name} ends ${ranges[i - 1].end}, ${ranges[i].name} starts ${ranges[i].off}`);
+  }
+  for (const t of parsed.textures || []) {
+    const fEnd = t.file.offs[1] + t.file.sizes[1];
+    if (t.offset < 0 || t.file.offs[1] + t.offset + t.slot > fEnd)
+      bad.push(`texture ${h8(t.hash)}: pixels [${t.offset}, ${t.offset + t.slot}) outside file ${h8(t.file.name)}`);
+    if (!(t.width > 0 && t.height > 0 && t.width <= 8192 && t.height <= 8192))
+      bad.push(`texture ${h8(t.hash)}: bad dimensions ${t.width}x${t.height}`);
+    if (t.fmtEnum < 0 || t.fmtEnum > 30)
+      bad.push(`texture ${h8(t.hash)}: bad fmtEnum ${t.fmtEnum}`);
+  }
+  for (const vb of parsed.vertexBuffers || []) {
+    const fEnd = vb.file.offs[1] + vb.file.sizes[1];
+    if (vb.offset < 0 || vb.file.offs[1] + vb.offset + vb.size > fEnd)
+      bad.push(`vertex buffer ${h8(vb.file.name)} vb${vb.index}: range outside file`);
+    if (!(vb.stride > 0 && vb.stride <= 256) || vb.count * vb.stride !== vb.size)
+      bad.push(`vertex buffer ${h8(vb.file.name)} vb${vb.index}: bad stride/size (count ${vb.count} stride ${vb.stride} size ${vb.size})`);
+  }
+  if (bad.length) throw new Error(`Unsafe .iff — refusing to build:\n${bad.slice(0, 10).join('\n')}${bad.length > 10 ? `\n…+${bad.length - 10} more` : ''}`);
+}
+
 async function buildOldgen(bytes, parsed, newSections) {
+  validateOldgen(parsed);
   const parts = [];
   const origDv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const origNfile = u64(origDv, 0x20);
@@ -4963,6 +5143,699 @@ async function saveFile(bytes, name, mime = 'application/octet-stream', preferSh
 }
 
 return { decodeImageBytes, bitmapToRGBA, importImageFile, rgbaToBlob, rgbaToCanvas, saveFile };
+})();
+
+// ===== js/ui/design.js =====
+__m.js_ui_design_js = (() => {
+// Design mode — Canva-style UI editor for the opened iOS .iff.
+//
+// What it does: renders every texture of the open file as a draggable element on a
+// phone-frame artboard. Move / resize / tint / replace textures, add text, images and
+// shapes, then Export writes the changed textures back with the same rebuildPayload +
+// setData path the Edit tab uses, rebuilds with archive.build() (which validates the
+// result) and downloads the file.
+//
+// Safety: the original archive bytes are never touched in place — edits live in this
+// module's element list until Export. Position/size on the artboard is preview-only
+// (no .iff layout record moves an element). Text, shapes and added images are new
+// elements, and oldgen files have no exported add-texture path, so they are preview-only
+// too and are skipped on export with a warning — never written as garbage.
+
+const { IffArchive } = __m.js_iff_archive_js;
+const { analyzePayload, decodeTexLevel, rebuildPayload } = __m.js_tex_texture_js;
+const { FORMATS } = __m.js_tex_formats_js;
+const { resizeRGBA } = __m.js_iff_port_js;
+const { importImageFile, decodeImageBytes, rgbaToCanvas, saveFile } = __m.js_ui_imageio_js;
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const h8 = (v) => (v >>> 0).toString(16).padStart(8, '0');
+const tick = () => new Promise((r) => setTimeout(r, 16));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const isTouch = matchMedia('(pointer: coarse)').matches;
+const HISTORY_MAX = 20;
+
+const appState = () => (window.__iff ? window.__iff.state : null);
+
+// Inline SVG icons (16–20px, currentColor). No emoji, no text in the toolbar.
+const IC = {
+  select: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 3l7 18 2.5-7.5L22 11z"/></svg>',
+  text: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5h14M12 5v14"/></svg>',
+  image: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M4 19l5-5 3 3 4-4 4 4"/></svg>',
+  rect: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="14" rx="1"/></svg>',
+  circle: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/></svg>',
+  color: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.4-2.2-.7-1.4.1-2.8 1.6-2.8H17a4 4 0 0 0 4-4c0-5-4-9-9-9z"/><circle cx="7.5" cy="11" r="1" fill="currentColor"/><circle cx="11" cy="7.5" r="1" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1" fill="currentColor"/></svg>',
+  layers: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>',
+  undo: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5L3 10l5 5"/><path d="M3 10h11a6 6 0 0 1 0 12h-3"/></svg>',
+  redo: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 5l5 5-5 5"/><path d="M21 10H10a6 6 0 0 0 0 12h3"/></svg>',
+  eye: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.5"/></svg>',
+  eyeOff: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6A16 16 0 0 0 2 12s3.5 7 10 7c1.5 0 2.8-.4 4-.9"/></svg>',
+  up: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 14l6-6 6 6"/></svg>',
+  down: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 10l6 6 6-6"/></svg>',
+  back: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+  rotate: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>',
+  props: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h10M18 8h2M4 16h4M12 16h8"/><circle cx="16" cy="8" r="2"/><circle cx="10" cy="16" r="2"/></svg>',
+  close: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+};
+
+// ------------------------------------------------------------------ state
+const D = {
+  open: false,
+  archive: null,          // IffArchive currently being designed
+  elements: [],           // bottom → top
+  selId: null,
+  board: { w: 844, h: 390, bg: '#1b2230' },
+  zoom: 1,
+  past: [], future: [],
+  tool: 'select',
+  counters: { image: 0, text: 0 },
+  texList: [],
+  editing: false,
+};
+
+let uid = 1;
+const elById = (id) => D.elements.find((e) => e.id === id);
+const sel = () => elById(D.selId);
+
+function toast(msg, kind = '') {
+  const t = $('toast');
+  t.textContent = msg; t.className = `toast ${kind}`; t.hidden = false;
+  clearTimeout(toast._t); toast._t = setTimeout(() => { t.hidden = true; }, kind === 'error' ? 6000 : 2800);
+}
+function busy(text) { $('dBusyText').textContent = text || 'Working…'; $('dBusy').hidden = !text; }
+
+// ------------------------------------------------------------------ element canvases
+function makeCanvas(w, h) {
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h));
+  return c;
+}
+function drawRGBA(canvas, rgba, w, h) {
+  canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  ctx.putImageData(new ImageData(new Uint8ClampedArray(rgba), w, h), 0, 0);
+}
+function tintRGBA(rgba, hex) {
+  const r = parseInt(hex.slice(1, 3), 16) / 255, g = parseInt(hex.slice(3, 5), 16) / 255, b = parseInt(hex.slice(5, 7), 16) / 255;
+  const out = new Uint8ClampedArray(rgba);
+  for (let i = 0; i < out.length; i += 4) { out[i] *= r; out[i + 1] *= g; out[i + 2] *= b; }
+  return out;
+}
+function renderText(el) {
+  const c = el.canvas, ctx = c.getContext('2d');
+  const w = Math.max(8, Math.round(el.w)), h = Math.max(8, Math.round(el.h));
+  c.width = w; c.height = h;
+  ctx.clearRect(0, 0, w, h);
+  let fs = el.fontSize;
+  ctx.font = `${el.bold ? '700 ' : ''}${fs}px -apple-system, "SF Pro Text", sans-serif`;
+  const tw = ctx.measureText(el.text || ' ').width;
+  if (tw > w - 8) fs = Math.max(8, Math.floor(fs * (w - 8) / Math.max(1, tw)));
+  ctx.font = `${el.bold ? '700 ' : ''}${fs}px -apple-system, "SF Pro Text", sans-serif`;
+  ctx.fillStyle = el.color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(el.text || 'Text', w / 2, h / 2);
+}
+function renderShape(el) {
+  const c = el.canvas, ctx = c.getContext('2d');
+  const w = Math.max(8, Math.round(el.w)), h = Math.max(8, Math.round(el.h));
+  c.width = w; c.height = h;
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = el.fill;
+  if (el.shape === 'circle') { ctx.beginPath(); ctx.ellipse(w / 2, h / 2, w / 2, h / 2, 0, 0, Math.PI * 2); ctx.fill(); }
+  else ctx.fillRect(0, 0, w, h);
+}
+function repaintTex(el) {
+  // Re-render a texture element's display canvas from its source pixels + tint.
+  let rgba = el.replacedRGBA || el.origRGBA;
+  if (el.tint) rgba = tintRGBA(rgba, el.tint);
+  drawRGBA(el.canvas, rgba, el.nw, el.nh);
+}
+function repaint(el) {
+  // Tint applies to texture and added-image elements; text/shapes use their own colour.
+  if (el.kind === 'tex') repaintTex(el);
+  else if (el.kind === 'image') {
+    let rgba = el.origRGBA;
+    if (el.tint) rgba = tintRGBA(rgba, el.tint);
+    drawRGBA(el.canvas, rgba, el.nw, el.nh);
+  }
+}
+function readExportRGBA(el) {
+  // Pixels at the texture's native size, as they currently look on the artboard.
+  const ctx = el.canvas.getContext('2d');
+  return ctx.getImageData(0, 0, el.canvas.width, el.canvas.height).data;
+}
+
+// ------------------------------------------------------------------ history (snapshots, max 20)
+async function snapshot() {
+  const els = [];
+  for (const el of D.elements) {
+    const s = { id: el.id, kind: el.kind, name: el.name, x: el.x, y: el.y, w: el.w, h: el.h, opacity: el.opacity, tint: el.tint, visible: el.visible,
+      text: el.text, fontSize: el.fontSize, color: el.color, bold: el.bold, shape: el.shape, fill: el.fill,
+      texIdx: el.texIdx != null ? el.texIdx : null, img: null };
+    if (el.kind === 'image') s.img = el.canvas.toDataURL('image/png');
+    else if (el.kind === 'tex' && el.replacedRGBA) s.img = rgbaToCanvas(el.replacedRGBA, el.nw, el.nh).toDataURL('image/png');
+    els.push(s);
+  }
+  return { board: { ...D.board }, elements: els, selId: D.selId };
+}
+// History records the state BEFORE a change. beginEdit() snapshots on the first
+// mutation of one interaction (drag, slider, click) and endEdit() closes it. A plain
+// tap/select never opens an edit, so undo never restores an identical state.
+function beginEdit() {
+  if (D.editing) return;
+  D.editing = true;
+  snapshot().then((s) => {
+    D.past.push(s);
+    if (D.past.length > HISTORY_MAX) D.past.shift();
+    D.future = [];
+    syncHistoryButtons();
+  });
+}
+function endEdit() { D.editing = false; }
+async function restore(snap) {
+  D.board = { ...snap.board };
+  D.elements = [];
+  for (const s of snap.elements) {
+    const el = { id: s.id, kind: s.kind, name: s.name, x: s.x, y: s.y, w: s.w, h: s.h, opacity: s.opacity, tint: s.tint, visible: s.visible,
+      text: s.text, fontSize: s.fontSize, color: s.color, bold: s.bold, shape: s.shape, fill: s.fill, texIdx: s.texIdx,
+      canvas: makeCanvas(8, 8), changed: false, entry: null, tex: null, origData: null, origRGBA: null, replacedRGBA: null, nw: 0, nh: 0 };
+    if (s.kind === 'tex') {
+      const src = D.texList[s.texIdx];
+      if (!src) continue;
+      Object.assign(el, { entry: src.entry, tex: src.tex, origData: src.data, origRGBA: src.rgba, nw: src.w, nh: src.h, changed: !!s.img || !!s.tint });
+      if (s.img) { const img = await decodeImageBytes(new Uint8Array(await (await fetch(s.img)).arrayBuffer()), 'image/png'); el.replacedRGBA = img.rgba; }
+      repaintTex(el);
+    } else if (s.kind === 'image') {
+      const img = await decodeImageBytes(new Uint8Array(await (await fetch(s.img)).arrayBuffer()), 'image/png');
+      el.nw = img.w; el.nh = img.h; el.changed = true; el.origRGBA = img.rgba;
+      repaint(el);
+    } else if (s.kind === 'text') { el.nw = Math.round(s.w); el.nh = Math.round(s.h); renderText(el); }
+    else if (s.kind === 'shape') { el.nw = Math.round(s.w); el.nh = Math.round(s.h); renderShape(el); }
+    D.elements.push(el);
+  }
+  uid = Math.max(uid, ...D.elements.map((e) => e.id + 1), 1);
+  D.selId = snap.selId != null && elById(snap.selId) ? snap.selId : null;
+  syncBoardLabel(); render(); renderProps(); renderLayers(); syncHistoryButtons();
+}
+async function undo() {
+  if (!D.past.length) return;
+  const cur = await snapshot();
+  D.future.push(cur);
+  restore(D.past.pop());
+  syncHistoryButtons();
+}
+async function redo() {
+  if (!D.future.length) return;
+  const cur = await snapshot();
+  D.past.push(cur);
+  restore(D.future.pop());
+  syncHistoryButtons();
+}
+function syncHistoryButtons() {
+  $('dUndo').disabled = !D.past.length;
+  $('dRedo').disabled = !D.future.length;
+}
+
+// ------------------------------------------------------------------ load textures into elements
+async function loadElements() {
+  const a = D.archive;
+  const entries = a.entries.filter((e) => !e.isDir && !e.deleted);
+  const found = [];
+  let n = 0;
+  for (const e of entries) {
+    let data = null;
+    try { data = await a.read(e); } catch { continue; }
+    let an = null;
+    try { an = (a.describe && a.describe(e, data)) || analyzePayload(data, a.displayName(e)); } catch { continue; }
+    if (!an || an.type !== 'texture' || !an.tex) continue;
+    const tex = an.tex;
+    let lvl = null;
+    try { lvl = decodeTexLevel(data, tex, 0); } catch { continue; }
+    found.push({ entry: e, tex, data, rgba: lvl.rgba, w: lvl.w, h: lvl.h, name: tex.hash != null ? h8(tex.hash) : a.displayName(e).split('/').pop() });
+    if (++n % 8 === 0) { $('dBusyText').textContent = `Loading textures… ${n}`; await tick(); }
+  }
+  D.texList = found;
+  D.elements = [];
+  // Flow layout: each texture at its own aspect, capped so the board stays usable.
+  let cx = 8, cy = 8, rowH = 0;
+  const BW = D.board.w, BH = D.board.h;
+  for (const f of found) {
+    const sc = Math.min(1, 160 / Math.max(f.w, f.h), (BW - 16) / Math.max(1, f.w), (BH - 16) / Math.max(1, f.h));
+    const w = Math.max(24, Math.round(f.w * sc)), h = Math.max(24, Math.round(f.h * sc));
+    if (cx + w > BW - 8) { cx = 8; cy += rowH + 8; rowH = 0; }
+    if (cy + h > BH - 8) { cy = 8; } // pack on top again rather than off-board
+    const el = { id: uid++, kind: 'tex', name: f.name, x: cx, y: cy, w, h, opacity: 1, tint: null, visible: true,
+      canvas: makeCanvas(f.w, f.h), changed: false, entry: f.entry, tex: f.tex, origData: f.data, origRGBA: f.rgba,
+      replacedRGBA: null, nw: f.w, nh: f.h, texIdx: D.elements.length };
+    repaintTex(el);
+    D.elements.push(el);
+    cx += w + 8; rowH = Math.max(rowH, h);
+  }
+  D.selId = null;
+  D.past = []; D.future = [];
+  syncHistoryButtons();
+}
+
+// ------------------------------------------------------------------ render artboard
+function fitZoom() {
+  const st = $('dStage');
+  const availW = st.clientWidth - 24, availH = st.clientHeight - 24;
+  return clamp(Math.min(availW / D.board.w, availH / D.board.h), 0.05, 4);
+}
+function applyZoom(z) {
+  D.zoom = clamp(z, 0.05, 4);
+  const c = $('dCanvas');
+  c.style.width = `${Math.round(D.board.w * D.zoom)}px`;
+  c.style.height = `${Math.round(D.board.h * D.zoom)}px`;
+  $('dZoomLabel').textContent = `${Math.round(D.zoom * 100)}%`;
+  render();
+}
+function render() {
+  const c = $('dCanvas'), dpr = window.devicePixelRatio || 1;
+  const cw = Math.round(D.board.w * D.zoom * dpr), ch = Math.round(D.board.h * D.zoom * dpr);
+  if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
+  const ctx = c.getContext('2d');
+  ctx.setTransform(dpr * D.zoom, 0, 0, dpr * D.zoom, 0, 0);
+  // Board background (checker so transparency reads).
+  ctx.fillStyle = D.board.bg; ctx.fillRect(0, 0, D.board.w, D.board.h);
+  ctx.fillStyle = 'rgba(255,255,255,0.05)';
+  const cs = 16;
+  for (let y = 0; y < D.board.h / cs; y++) for (let x = 0; x < D.board.w / cs; x++) if ((x + y) % 2 === 0) ctx.fillRect(x * cs, y * cs, cs, cs);
+  for (const el of D.elements) {
+    if (!el.visible) continue;
+    ctx.save();
+    ctx.globalAlpha = el.opacity;
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(el.canvas, el.x, el.y, el.w, el.h);
+    ctx.restore();
+  }
+  const s = sel();
+  if (s) {
+    ctx.strokeStyle = '#e2a55b'; ctx.lineWidth = 1.5 / D.zoom;
+    ctx.strokeRect(s.x, s.y, s.w, s.h);
+    const hs = 10 / D.zoom;
+    ctx.fillStyle = '#e2a55b';
+    for (const [hx, hy] of [[s.x, s.y], [s.x + s.w, s.y], [s.x, s.y + s.h], [s.x + s.w, s.y + s.h]]) {
+      ctx.fillRect(hx - hs / 2, hy - hs / 2, hs, hs);
+    }
+  }
+}
+
+// ------------------------------------------------------------------ pointer: select / drag / resize
+function toArt(e) {
+  const r = $('dCanvas').getBoundingClientRect();
+  return { x: (e.clientX - r.left) / D.zoom, y: (e.clientY - r.top) / D.zoom };
+}
+function hitHandle(p) {
+  const s = sel(); if (!s) return null;
+  const tol = 12 / D.zoom;
+  const pts = { nw: [s.x, s.y], ne: [s.x + s.w, s.y], sw: [s.x, s.y + s.h], se: [s.x + s.w, s.y + s.h] };
+  for (const [k, [hx, hy]] of Object.entries(pts)) if (Math.abs(p.x - hx) <= tol && Math.abs(p.y - hy) <= tol) return k;
+  return null;
+}
+function hitElement(p) {
+  for (let i = D.elements.length - 1; i >= 0; i--) {
+    const el = D.elements[i];
+    if (!el.visible) continue;
+    if (p.x >= el.x && p.x <= el.x + el.w && p.y >= el.y && p.y <= el.y + el.h) return el;
+  }
+  return null;
+}
+let drag = null;
+function onPointerDown(e) {
+  if (e.button != null && e.button !== 0) return;
+  const p = toArt(e);
+  const h = hitHandle(p);
+  const s = sel();
+  if (h && s) {
+    drag = { mode: 'resize', handle: h, start: p, orig: { ...s }, moved: false };
+  } else {
+    const el = hitElement(p);
+    if (el) {
+      if (D.selId !== el.id) { D.selId = el.id; renderProps(); renderLayers(); }
+      drag = { mode: 'move', start: p, grab: { x: p.x - el.x, y: p.y - el.y }, orig: { ...el }, moved: false };
+    } else {
+      if (D.selId != null) { D.selId = null; renderProps(); renderLayers(); }
+      drag = null;
+    }
+  }
+  if (drag) { $('dCanvas').setPointerCapture(e.pointerId); e.preventDefault(); }
+  render();
+}
+function onPointerMove(e) {
+  if (!drag) return;
+  const p = toArt(e);
+  const s = sel(); if (!s) { drag = null; return; }
+  const dx = p.x - drag.start.x, dy = p.y - drag.start.y;
+  if (Math.abs(dx) + Math.abs(dy) > 1) { if (!drag.moved) beginEdit(); drag.moved = true; }
+  if (drag.mode === 'move') {
+    s.x = Math.round(drag.orig.x + dx); s.y = Math.round(drag.orig.y + dy);
+  } else {
+    const o = drag.orig;
+    if (drag.handle.includes('e')) { s.w = Math.max(8, Math.round(o.w + dx)); }
+    if (drag.handle.includes('s')) { s.h = Math.max(8, Math.round(o.h + dy)); }
+    if (drag.handle.includes('w')) { s.x = Math.round(Math.min(o.x + o.w - 8, o.x + dx)); s.w = Math.max(8, Math.round(o.x + o.w - s.x)); }
+    if (drag.handle.includes('n')) { s.y = Math.round(Math.min(o.y + o.h - 8, o.y + dy)); s.h = Math.max(8, Math.round(o.y + o.h - s.y)); }
+    if (s.kind === 'text') renderText(s);
+    if (s.kind === 'shape') renderShape(s);
+  }
+  render(); syncPropsNumbers();
+}
+function onPointerUp() {
+  endEdit();
+  drag = null;
+  renderProps();
+}
+
+// ------------------------------------------------------------------ properties panel
+function numRow(id, label, val, min, max, on) {
+  return `<div class="field"><label for="${id}">${label}</label><input type="number" id="${id}" value="${Math.round(val)}" min="${min}" max="${max}" inputmode="numeric"></div>`;
+}
+function renderProps() {
+  const el = sel();
+  const p = $('dProps');
+  if (!el) {
+    p.innerHTML = `<h3>Board</h3>
+      <div class="grid2">${numRow('dBoardW', 'W', D.board.w, 64, 4096)}${numRow('dBoardH', 'H', D.board.h, 64, 4096)}</div>
+      <div class="field"><label for="dBoardBg">Background</label><input type="color" id="dBoardBg" value="${D.board.bg}"></div>
+      <p class="note">${D.elements.length} elements · positions are preview-only for this file.</p>`;
+    $('dBoardW').addEventListener('change', () => { beginEdit(); D.board.w = clamp(+$('dBoardW').value || 844, 64, 4096); endEdit(); syncBoardLabel(); applyZoom(fitZoom()); });
+    $('dBoardH').addEventListener('change', () => { beginEdit(); D.board.h = clamp(+$('dBoardH').value || 390, 64, 4096); endEdit(); syncBoardLabel(); applyZoom(fitZoom()); });
+    $('dBoardBg').addEventListener('input', () => { beginEdit(); D.board.bg = $('dBoardBg').value; render(); });
+    $('dBoardBg').addEventListener('change', () => endEdit());
+    return;
+  }
+  const encodable = el.kind !== 'tex' || (el.tex && FORMATS[el.tex.format] && FORMATS[el.tex.format].encode);
+  let html = `<h3>${esc(el.name)}</h3>
+    <div class="grid2">
+      ${numRow('dX', 'X', el.x, -4096, 4096)}${numRow('dY', 'Y', el.y, -4096, 4096)}
+      ${numRow('dW', 'W', el.w, 8, 4096)}${numRow('dH', 'H', el.h, 8, 4096)}
+    </div>
+    <div class="field"><label for="dOpacity"><span>Opacity</span><span id="dOpacityVal">${Math.round(el.opacity * 100)}%</span></label>
+      <input type="range" id="dOpacity" min="0" max="100" step="1" value="${Math.round(el.opacity * 100)}"></div>`;
+  if (el.kind === 'text') {
+    html += `<div class="field"><label for="dText">Text</label><input type="text" id="dText" value="${esc(el.text)}" autocapitalize="off" spellcheck="false"></div>
+      <div class="field"><label for="dFontSize"><span>Size</span><span id="dFontSizeVal">${el.fontSize}</span></label>
+        <input type="range" id="dFontSize" min="10" max="200" step="1" value="${el.fontSize}"></div>
+      <div class="field"><label for="dTextColor">Color</label><input type="color" id="dTextColor" value="${el.color}"></div>
+      <div class="row"><button class="btn small toggle${el.bold ? ' on' : ''}" id="dBold" aria-pressed="${el.bold}">Bold</button></div>`;
+  } else if (el.kind === 'shape') {
+    html += `<div class="field"><label for="dFill">Fill</label><input type="color" id="dFill" value="${el.fill}"></div>`;
+  } else {
+    html += `<div class="field"><label for="dTint">Tint</label><input type="color" id="dTint" value="${el.tint || '#ffffff'}"></div>
+      <div class="row"><button class="btn small" id="dTintClear">No tint</button>
+      ${el.kind === 'tex' ? `<button class="btn small" id="dReplace" ${encodable ? '' : 'disabled'}>Replace image</button>` : ''}</div>
+      ${encodable ? '' : '<p class="note">This format can’t be re-encoded yet.</p>'}`;
+  }
+  html += `<div class="row">
+      <button class="btn small" id="dDup">Duplicate</button>
+      <button class="btn small danger" id="dDel">Delete</button>
+    </div>
+    <div class="row">
+      <button class="btn small" id="dFwd">Forward</button>
+      <button class="btn small" id="dBack2">Backward</button>
+    </div>
+    ${el.kind === 'tex' ? '<p class="note">Move / resize is preview-only. Replace + tint are saved on export.</p>' : '<p class="note">New element — preview-only, skipped on export.</p>'}`;
+  p.innerHTML = html;
+  const setN = (id, fn) => { const n = $(id); if (n) n.addEventListener('change', () => { beginEdit(); fn(+n.value || 0); endEdit(); render(); renderProps(); }); };
+  setN('dX', (v) => { el.x = Math.round(v); });
+  setN('dY', (v) => { el.y = Math.round(v); });
+  setN('dW', (v) => { el.w = Math.max(8, Math.round(v)); if (el.kind === 'text') renderText(el); if (el.kind === 'shape') renderShape(el); });
+  setN('dH', (v) => { el.h = Math.max(8, Math.round(v)); if (el.kind === 'text') renderText(el); if (el.kind === 'shape') renderShape(el); });
+  $('dOpacity').addEventListener('input', () => { beginEdit(); el.opacity = +$('dOpacity').value / 100; $('dOpacityVal').textContent = `${$('dOpacity').value}%`; render(); });
+  $('dOpacity').addEventListener('change', () => endEdit());
+  const tint = $('dTint');
+  if (tint) {
+    tint.addEventListener('input', () => { beginEdit(); el.tint = tint.value; repaint(el); if (el.kind === 'tex') el.changed = true; render(); });
+    tint.addEventListener('change', () => endEdit());
+    $('dTintClear').addEventListener('click', () => { beginEdit(); el.tint = null; repaint(el); if (el.kind === 'tex') el.changed = !!el.replacedRGBA; endEdit(); render(); renderProps(); });
+    const rep = $('dReplace');
+    if (rep) rep.addEventListener('click', () => { $('dImageInput').value = ''; $('dImageInput').dataset.mode = 'replace'; $('dImageInput').click(); });
+  }
+  const tx = $('dText');
+  if (tx) {
+    tx.addEventListener('input', () => { beginEdit(); el.text = tx.value; renderText(el); render(); });
+    tx.addEventListener('change', () => endEdit());
+    $('dFontSize').addEventListener('input', () => { beginEdit(); el.fontSize = +$('dFontSize').value; $('dFontSizeVal').textContent = el.fontSize; renderText(el); render(); });
+    $('dFontSize').addEventListener('change', () => endEdit());
+    $('dTextColor').addEventListener('input', () => { beginEdit(); el.color = $('dTextColor').value; renderText(el); render(); });
+    $('dTextColor').addEventListener('change', () => endEdit());
+    $('dBold').addEventListener('click', () => { beginEdit(); el.bold = !el.bold; renderText(el); endEdit(); render(); renderProps(); });
+  }
+  const fl = $('dFill');
+  if (fl) {
+    fl.addEventListener('input', () => { beginEdit(); el.fill = fl.value; renderShape(el); render(); });
+    fl.addEventListener('change', () => endEdit());
+  }
+  $('dDup').addEventListener('click', () => duplicateEl(el));
+  $('dDel').addEventListener('click', () => deleteEl(el));
+  $('dFwd').addEventListener('click', () => moveEl(el, 1));
+  $('dBack2').addEventListener('click', () => moveEl(el, -1));
+  if (window.matchMedia('(max-width: 700px)').matches) $('dProps').classList.add('open');
+}
+function syncPropsNumbers() {
+  const el = sel(); if (!el) return;
+  for (const [id, v] of [['dX', el.x], ['dY', el.y], ['dW', el.w], ['dH', el.h]]) {
+    const n = $(id);
+    if (n && document.activeElement !== n) n.value = Math.round(v);
+  }
+}
+
+function duplicateEl(el) {
+  beginEdit();
+  const c = { ...el, id: uid++, x: el.x + 16, y: el.y + 16, canvas: makeCanvas(el.canvas.width, el.canvas.height), name: `${el.name} copy` };
+  c.canvas.getContext('2d').drawImage(el.canvas, 0, 0);
+  if (el.kind === 'tex') {
+    c.texIdx = null; c.changed = true; c.kind = 'image'; c.name = `${el.name} copy`;
+    c.origRGBA = c.canvas.getContext('2d').getImageData(0, 0, c.canvas.width, c.canvas.height).data;
+  }
+  D.elements.splice(D.elements.indexOf(el) + 1, 0, c);
+  D.selId = c.id;
+  endEdit(); render(); renderProps(); renderLayers();
+}
+function deleteEl(el) {
+  if (!confirm(`Delete ${el.name}?`)) return;
+  beginEdit();
+  D.elements = D.elements.filter((e) => e !== el);
+  D.selId = null;
+  endEdit(); render(); renderProps(); renderLayers();
+}
+function moveEl(el, dir) {
+  const i = D.elements.indexOf(el);
+  const j = clamp(i + dir, 0, D.elements.length - 1);
+  if (i === j) return;
+  beginEdit();
+  D.elements.splice(i, 1);
+  D.elements.splice(j, 0, el);
+  endEdit(); render(); renderLayers();
+}
+
+// ------------------------------------------------------------------ add elements
+function addAtCenter(el) {
+  beginEdit();
+  el.x = Math.round((D.board.w - el.w) / 2);
+  el.y = Math.round((D.board.h - el.h) / 2);
+  D.elements.push(el);
+  D.selId = el.id;
+  endEdit(); render(); renderProps(); renderLayers();
+}
+function addText() {
+  D.counters.text++;
+  const el = { id: uid++, kind: 'text', name: `Text ${D.counters.text}`, x: 0, y: 0, w: 240, h: 64, opacity: 1, tint: null, visible: true,
+    text: 'Text', fontSize: 32, color: '#ffffff', bold: false, canvas: makeCanvas(240, 64), nw: 240, nh: 64, changed: true };
+  renderText(el);
+  addAtCenter(el);
+}
+function addShape(shape) {
+  const el = { id: uid++, kind: 'shape', name: shape === 'circle' ? 'Circle' : 'Rect', x: 0, y: 0, w: 160, h: 160, opacity: 1, tint: null, visible: true,
+    shape, fill: '#e2a55b', canvas: makeCanvas(160, 160), nw: 160, nh: 160, changed: true };
+  renderShape(el);
+  addAtCenter(el);
+}
+async function addImageFile(file) {
+  busy('Loading image…'); await tick();
+  try {
+    const img = await decodeImageBytes(new Uint8Array(await file.arrayBuffer()));
+    let { rgba, w, h } = img;
+    if (Math.max(w, h) > 1024) {
+      const k = 1024 / Math.max(w, h);
+      const nw = Math.max(1, Math.round(w * k)), nh = Math.max(1, Math.round(h * k));
+      rgba = resizeRGBA(rgba, w, h, nw, nh); w = nw; h = nh;
+    }
+    D.counters.image++;
+    const el = { id: uid++, kind: 'image', name: `Image ${D.counters.image}`, x: 0, y: 0, w: Math.min(w, D.board.w - 16), h: Math.min(h, D.board.h - 16), opacity: 1, tint: null, visible: true,
+      canvas: makeCanvas(w, h), nw: w, nh: h, changed: true, origRGBA: rgba };
+    drawRGBA(el.canvas, rgba, w, h);
+    if (w > el.w || h > el.h) { const k = Math.min(el.w / w, el.h / h); el.w = Math.round(w * k); el.h = Math.round(h * k); }
+    addAtCenter(el);
+    toast('Image added');
+  } catch (err) { toast(`Could not read that image: ${err.message}`, 'error'); } finally { busy(''); }
+}
+async function replaceTexImage(el, file) {
+  busy('Importing image…'); await tick();
+  try {
+    const img = await importImageFile(file, el.nw, el.nh, 'stretch');
+    beginEdit();
+    el.replacedRGBA = img.rgba;
+    el.changed = true;
+    repaintTex(el);
+    endEdit(); render(); renderProps();
+    toast('Image replaced – export to save');
+  } catch (err) { toast(`Could not read that image: ${err.message}`, 'error'); } finally { busy(''); }
+}
+
+// ------------------------------------------------------------------ layers panel
+function renderLayers() {
+  const ul = $('dLayerList');
+  ul.innerHTML = '';
+  for (let i = D.elements.length - 1; i >= 0; i--) {
+    const el = D.elements[i];
+    const li = document.createElement('li');
+    li.className = `design-layer${D.selId === el.id ? ' selected' : ''}${el.visible ? '' : ' hidden-el'}`;
+    const thumb = document.createElement('canvas');
+    thumb.className = 'design-thumb'; thumb.width = 48; thumb.height = 48;
+    const tctx = thumb.getContext('2d');
+    tctx.fillStyle = '#000'; tctx.fillRect(0, 0, 48, 48);
+    const k = Math.min(48 / el.canvas.width, 48 / el.canvas.height);
+    tctx.drawImage(el.canvas, (48 - el.canvas.width * k) / 2, (48 - el.canvas.height * k) / 2, el.canvas.width * k, el.canvas.height * k);
+    const nm = document.createElement('span');
+    nm.className = 'design-layer-name'; nm.textContent = el.name;
+    const eye = document.createElement('button');
+    eye.className = 'dtool small'; eye.title = el.visible ? 'Hide' : 'Show';
+    eye.innerHTML = el.visible ? IC.eye : IC.eyeOff;
+    eye.addEventListener('click', (ev) => { ev.stopPropagation(); beginEdit(); el.visible = !el.visible; endEdit(); render(); renderLayers(); });
+    const up = document.createElement('button');
+    up.className = 'dtool small'; up.title = 'Forward'; up.innerHTML = IC.up;
+    up.addEventListener('click', (ev) => { ev.stopPropagation(); moveEl(el, 1); });
+    const dn = document.createElement('button');
+    dn.className = 'dtool small'; dn.title = 'Backward'; dn.innerHTML = IC.down;
+    dn.addEventListener('click', (ev) => { ev.stopPropagation(); moveEl(el, -1); });
+    li.append(thumb, nm, eye, up, dn);
+    li.addEventListener('click', () => { D.selId = el.id; render(); renderProps(); renderLayers(); });
+    ul.appendChild(li);
+  }
+}
+
+// ------------------------------------------------------------------ open / close
+function syncBoardLabel() { $('dBoardLabel').textContent = `${D.board.w} × ${D.board.h}`; }
+async function open() {
+  const st = appState();
+  if (!st || !st.archive) { toast('Open an .iff file first.'); return; }
+  D.archive = st.archive;
+  D.board = { w: 844, h: 390, bg: '#1b2230' };
+  $('design').hidden = false;
+  D.open = true;
+  busy('Loading textures…');
+  try {
+    await loadElements();
+    if (!D.elements.length) toast('No textures in this file.', 'error');
+  } catch (err) { toast(err.message, 'error'); } finally { busy(''); }
+  syncBoardLabel();
+  render(); renderProps(); renderLayers();
+  applyZoom(fitZoom());
+  if (window.matchMedia('(max-width: 700px)').matches) $('dProps').classList.remove('open');
+}
+function close() {
+  if (D.archive && D.elements.some((e) => e.changed)) {
+    if (!confirm('Leave Design mode? Unsaved design changes will be lost.')) return;
+  }
+  $('design').hidden = true;
+  D.open = false;
+}
+
+// ------------------------------------------------------------------ export
+async function exportDesign() {
+  const a = D.archive;
+  if (!a) { toast('Open an .iff file first.', 'error'); return; }
+  if (a.kind !== 'oldgen' || !a.oldgen || a.oldgen.platform !== 'ios') {
+    toast('Export needs an iOS .iff file.', 'error');
+    return;
+  }
+  const changed = D.elements.filter((e) => e.kind === 'tex' && e.changed);
+  const previewOnly = D.elements.filter((e) => e.kind !== 'tex');
+  busy('Exporting…'); await tick();
+  try {
+    let n = 0;
+    for (let i = 0; i < changed.length; i++) {
+      const el = changed[i];
+      if (!el.tex || !FORMATS[el.tex.format] || !FORMATS[el.tex.format].encode) continue;
+      $('dBusyText').textContent = `Encoding ${i + 1} of ${changed.length}…`;
+      const rgba = readExportRGBA(el);
+      const payload = await rebuildPayload(el.origData, el.tex, rgba, () => {});
+      a.setData(el.entry, payload);
+      el.changed = false;
+      n++;
+    }
+    const out = await a.build((i, tot) => { if (i % 25 === 0) $('dBusyText').textContent = `Packing ${i + 1} of ${tot}…`; });
+    await IffArchive.open(out, a.fileName); // sanity check: rebuilt file must parse again
+    busy('');
+    const r = await saveFile(out, a.fileName, 'application/octet-stream', isTouch);
+    if (r !== 'cancelled') {
+      toast(previewOnly.length
+        ? `Exported – ${n} texture${n === 1 ? '' : 's'} saved. ${previewOnly.length} new element${previewOnly.length === 1 ? '' : 's'} skipped (preview-only).`
+        : `Exported – ${n} texture${n === 1 ? '' : 's'} saved.`);
+    }
+  } catch (err) { console.error(err); toast(`Export failed: ${err.message}`, 'error'); } finally { busy(''); }
+}
+
+// ------------------------------------------------------------------ wiring
+function setTool(t) {
+  D.tool = t;
+  document.querySelectorAll('.design-tools [data-tool]').forEach((b) => b.classList.toggle('active', b.dataset.tool === t));
+  if (t === 'text') { addText(); setTool('select'); return; }
+  if (t === 'image') { $('dImageInput').value = ''; $('dImageInput').dataset.mode = 'add'; $('dImageInput').click(); setTool('select'); return; }
+  if (t === 'rect') { addShape('rect'); setTool('select'); return; }
+  if (t === 'circle') { addShape('circle'); setTool('select'); return; }
+}
+function wire() {
+  const icons = { dBack: IC.back, dOrient: IC.rotate, dPropsToggle: IC.props, dToolColor: IC.color, dToolLayers: IC.layers, dUndo: IC.undo, dRedo: IC.redo, dLayersClose: IC.close };
+  for (const [id, svg] of Object.entries(icons)) { const b = $(id); if (b) b.innerHTML = svg; }
+  document.querySelectorAll('.design-tools [data-tool]').forEach((b) => { b.innerHTML = IC[b.dataset.tool] || ''; });
+  $('btnDesign').addEventListener('click', open);
+  $('dBack').addEventListener('click', close);
+  $('dExport').addEventListener('click', exportDesign);
+  $('dOrient').addEventListener('click', () => {
+    beginEdit();
+    const { w, h } = D.board;
+    D.board.w = h; D.board.h = w;
+    endEdit(); syncBoardLabel(); applyZoom(fitZoom());
+  });
+  $('dPropsToggle').addEventListener('click', () => $('dProps').classList.toggle('open'));
+  document.querySelectorAll('.design-tools [data-tool]').forEach((b) => b.addEventListener('click', () => setTool(b.dataset.tool)));
+  $('dToolColor').addEventListener('click', () => {
+    const el = sel();
+    if (!el) { toast('Select an element first.'); return; }
+    const tint = $('dTint');
+    if (tint) tint.click();
+    else if (el.kind === 'text') { const c = $('dTextColor'); if (c) c.click(); }
+    else if (el.kind === 'shape') { const c = $('dFill'); if (c) c.click(); }
+  });
+  $('dToolLayers').addEventListener('click', () => { $('dLayers').hidden = !$('dLayers').hidden; renderLayers(); });
+  $('dLayersClose').addEventListener('click', () => { $('dLayers').hidden = true; });
+  $('dUndo').addEventListener('click', undo);
+  $('dRedo').addEventListener('click', redo);
+  $('dZoomFit').addEventListener('click', () => applyZoom(fitZoom()));
+  $('dZoom1').addEventListener('click', () => applyZoom(1));
+  $('dZoomIn').addEventListener('click', () => applyZoom(D.zoom * 1.5));
+  $('dZoomOut').addEventListener('click', () => applyZoom(D.zoom / 1.5));
+  const cv = $('dCanvas');
+  cv.addEventListener('pointerdown', onPointerDown);
+  cv.addEventListener('pointermove', onPointerMove);
+  cv.addEventListener('pointerup', onPointerUp);
+  cv.addEventListener('pointercancel', onPointerUp);
+  $('dImageInput').addEventListener('change', async () => {
+    const f = $('dImageInput').files[0];
+    if (!f) return;
+    if ($('dImageInput').dataset.mode === 'replace' && sel() && sel().kind === 'tex') await replaceTexImage(sel(), f);
+    else await addImageFile(f);
+  });
+  window.addEventListener('resize', () => { if (D.open) applyZoom(D.zoom); });
+}
+wire();
+
+// expose for debugging / automated tests (same pattern as window.__iff)
+window.__design = { open, close, exportDesign };
+
+return { open, close, exportDesign };
 })();
 
 // ===== js/main.js =====
