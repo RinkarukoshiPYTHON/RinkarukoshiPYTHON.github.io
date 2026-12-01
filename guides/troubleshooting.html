@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<meta name="description" content="Your GTA San Andreas mod isn't showing, looks wrong, or crashes the game? The XSS TXD troubleshooting guide — every common problem, in the order to check them." />
+<link rel="icon" href="data:," />
+<title>Mod Not Working? Troubleshooting Guide — XSS TXD</title>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9470391542381024" crossorigin="anonymous"></script>
+<style>
+  :root{--bg:#0a0a0a;--bg-2:#111;--card:#161616;--card-2:#1c1c1c;--line:#2a2a2a;--line-soft:#222;--text:#f5f5f2;--muted:#b8b8b2;--muted-2:#8f8f89;--accent:#ffb800;--accent-ink:#111;--accent-soft:rgba(255,184,0,.12);--amber:#fbbf24;--radius:14px}
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.65;font-size:16.5px;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:3px}
+  a:hover{text-decoration-thickness:2px}
+  code,.file{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em;background:#242424;border:1px solid #333;padding:.08em .38em;border-radius:6px;white-space:nowrap;color:#ffd34d}
+  .topbar{position:sticky;top:0;z-index:20;background:rgba(10,10,10,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line-soft)}
+  .topbar-in{max-width:860px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .brand{font-weight:800;letter-spacing:-.02em;font-size:19px;color:var(--text);text-decoration:none;margin-right:auto;line-height:1}
+  .brand span{color:var(--accent)}
+  .brand small{display:block;font-weight:600;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted-2);margin-top:3px}
+  .topbar nav{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:9px 16px;border-radius:999px;font-weight:700;font-size:14.5px;text-decoration:none;line-height:1.2;border:1px solid var(--line)}
+  .btn-solid{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .btn-ghost{background:transparent;color:var(--text)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 16px 64px}
+  .hero{padding:34px 0 8px}
+  .hero h1{font-size:clamp(30px,6vw,44px);line-height:1.08;letter-spacing:-.03em;margin:0 0 14px;font-weight:800}
+  .hero h1 em{font-style:normal;color:var(--accent)}
+  .hero p{color:var(--muted);font-size:17.5px;margin:0 0 20px;max-width:62ch}
+  .crumbs{font-size:14px;color:var(--muted-2);margin-bottom:14px}
+  .crumbs a{color:var(--muted)}
+  h2{font-size:clamp(23px,5vw,30px);line-height:1.2;letter-spacing:-.02em;margin:38px 0 10px}
+  h3{font-size:19px;letter-spacing:-.01em;margin:30px 0 8px;line-height:1.3}
+  p{margin:0 0 14px}
+  .muted{color:var(--muted)}
+  ol.steps{list-style:none;counter-reset:step;margin:18px 0 6px;padding:0;display:grid;gap:12px}
+  ol.steps>li{counter-increment:step;background:var(--card);border:1px solid var(--line-soft);border-radius:var(--radius);padding:16px 16px 14px 58px;position:relative}
+  ol.steps>li::before{content:counter(step);position:absolute;left:16px;top:16px;width:28px;height:28px;border-radius:50%;background:var(--accent-soft);border:1px solid rgba(255,184,0,.45);color:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14.5px}
+  ol.steps h4{margin:0 0 5px;font-size:16.5px;line-height:1.35}
+  ol.steps p{margin:0 0 8px;color:var(--muted);font-size:15.5px}
+  ol.steps ul{margin:6px 0 4px;padding-left:20px;color:var(--muted);font-size:15.5px}
+  ul.check{list-style:none;padding:0;margin:12px 0;display:grid;gap:8px}
+  ul.check li{padding-left:28px;position:relative;color:var(--muted);font-size:15.5px}
+  ul.check li::before{content:"";position:absolute;left:2px;top:8px;width:9px;height:9px;border-radius:3px;background:var(--accent)}
+  ul.check li strong{color:var(--text)}
+  .note{border-radius:var(--radius);padding:15px 17px;margin:16px 0;font-size:15.5px;line-height:1.6}
+  .note p{margin:0 0 8px}.note p:last-child{margin:0}
+  .note-honest{background:#1a1607;border:1px solid #4a3a08;color:#e8ddba}
+  .note-info{background:var(--card-2);border:1px solid var(--line);color:var(--muted)}
+  .note-title{display:block;font-weight:800;font-size:13px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px;color:var(--accent)}
+  footer{border-top:1px solid var(--line-soft);margin-top:52px;padding-top:26px}
+  footer .links{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+  footer p{color:var(--muted-2);font-size:14px;max-width:64ch}
+  @media (max-width:640px){body{font-size:16px}.topbar-in{padding:10px 14px}.wrap{padding:0 14px 52px}ol.steps>li{padding:15px 14px 13px 52px}ol.steps>li::before{left:13px;top:15px}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="https://rinkarukoshipython.github.io/">XSS <span>TXD</span><small>Guides</small></a>
+    <nav aria-label="Main links">
+      <a class="btn btn-solid" href="https://rinkarukoshipython.github.io/xss-txd/">Open the Editor</a>
+      <a class="btn btn-ghost" href="https://rinkarukoshipython.github.io/guides.html">All Guides</a>
+    </nav>
+  </div>
+</header>
+<div class="wrap">
+  <div class="hero">
+    <p class="crumbs"><a href="https://rinkarukoshipython.github.io/guides.html">Guides</a> &rsaquo; Troubleshooting</p>
+    <h1>Mod not working? <em>Fix it here</em></h1>
+    <p>Most "broken" mods are not broken at all — they are a wrong file name, a missing partner file, or a game that was never restarted. Work through this guide in order. The checks at the top fix the large majority of problems, and each one takes less than a minute.</p>
+  </div>
+
+  <h2>Check these first — they fix most problems</h2>
+  <ol class="steps">
+    <li>
+      <h4>Did the game fully restart?</h4>
+      <p>GTA San Andreas loads mod files when it starts. If you imported a file and only switched servers, or only minimized the game, the old files are still loaded. Close the game completely — force-close it — then open it again and check your mod.</p>
+    </li>
+    <li>
+      <h4>Is the file name exactly right?</h4>
+      <p>The game finds files by name. A renamed file is an unknown file, and the game will quietly use the original instead. Check the downloaded file name against the original, letter by letter — including the extension. If your browser or phone added something like <span class="file">(1)</span> to the name, remove it.</p>
+    </li>
+    <li>
+      <h4>Did you import both files?</h4>
+      <p>A model usually needs its matching textures to look right. If you edited a car and only imported the <span class="file">.dff</span>, the game may show the new shape with the old paint — or nothing at all. If you only imported the <span class="file">.txd</span>, the new paint may sit on the old shape. Import both, then restart.</p>
+    </li>
+    <li>
+      <h4>Are you looking at the right car, skin, or place?</h4>
+      <p>It sounds obvious, but it is the most common check that actually solves the problem: spawn or find the exact car or skin you edited. Similar-looking cars are different models with different files — editing one will never change the other.</p>
+    </li>
+  </ol>
+
+  <h2>My mod doesn't show up at all</h2>
+  <ul class="check">
+    <li><strong>Wrong file name</strong> — see check 2 above. This is the cause more often than any other.</li>
+    <li><strong>Import didn't take</strong> — open ReSA's file import again and confirm your file is listed as added. If it isn't there, import it again. The exact import steps vary between ReSA versions, so look for anything about importing files or mods in ReSA's settings or file section.</li>
+    <li><strong>Old file still in place</strong> — if an older version of the same mod is already imported, the game may keep using it. Remove the old file first, then import the new one, then restart.</li>
+    <li><strong>You're expecting other players to see it</strong> — they won't. TXD and DFF mods are client-side: only you see them. If it looks right on your screen, the mod is working.</li>
+  </ul>
+
+  <h2>The model shows, but the textures are black, white, or missing</h2>
+  <ul class="check">
+    <li><strong>Missing TXD</strong> — a model without its texture file renders black or untextured. Import the matching <span class="file">.txd</span> with the exact original name.</li>
+    <li><strong>Texture edited but model not re-downloaded</strong> — if you changed the texture in the editor, download the finished <span class="file">.txd</span> again. The file on your phone is the one the editor made when you last pressed download — edits after that aren't in it.</li>
+    <li><strong>Wrong texture on the wrong part</strong> — a design landing on the wrong panel usually means the wrong texture was edited. Open the file in the editor, check the 3D Preview, and confirm which texture covers the part you see in-game.</li>
+  </ul>
+
+  <h2>The game crashes after installing a mod</h2>
+  <div class="note note-honest">
+    <span class="note-title">First: don't panic, and don't delete everything</span>
+    <p>A crash after installing a mod almost always means one file. Remove the files you just added, one at a time, restarting the game after each removal, until it boots again. The last file you removed is the problem. Restore your backup of that file and the game should be back to normal.</p>
+  </div>
+  <ul class="check">
+    <li><strong>Remove the newest mod first.</strong> If you installed several files at once, take them out one by one, newest first.</li>
+    <li><strong>Re-download the problem file.</strong> A download that was interrupted can leave a damaged file. Delete it, download it again from XSS TXD, and try the import once more.</li>
+    <li><strong>Check the file size.</strong> If the downloaded file is much smaller than you expect — a few kilobytes when it should be hundreds — the download didn't finish. Re-download it.</li>
+    <li><strong>Keep your backups.</strong> Before replacing any game file, keep a copy of the untouched original. If a mod ever breaks the game, restoring the original takes seconds — rebuilding it takes much longer.</li>
+  </ul>
+
+  <h2>It works in single-player but not in SA-MP</h2>
+  <p>Some edits only work in single-player, and this is by design, not a bug in your file:</p>
+  <ul class="check">
+    <li><strong>handling.cfg, weapon.dat, pedstats.dat:</strong> vanilla SA-MP ignores these and uses its own standard data. Your edits work in single-player GTA San Andreas, not in a normal SA-MP session.</li>
+    <li><strong>timecyc.dat:</strong> this one does work in SA-MP, because your own client renders how the sky and lighting look.</li>
+    <li><strong>colorcycle.dat:</strong> a mobile-format file. Its effect in ReSA is not confirmed — treat it as an experiment, not something to rely on.</li>
+    <li><strong>TXD / DFF:</strong> these work in SA-MP, client-side only — you see them, other players don't.</li>
+  </ul>
+  <p>On iPhone there is one more limit: ReSA's game files live inside the app's sandboxed container, which iOS doesn't let other apps reach into freely. ReSA's import is aimed at model and texture files, so there is no simple, reliable route for dropping a custom <span class="file">handling.cfg</span> or <span class="file">weapon.dat</span> into place the way you can on PC.</p>
+
+  <h2>The Sky Editor picture doesn't show</h2>
+  <p>This one has its own guide, because the cause is usually weather, not the file. Your picture sits on the <strong>cloud textures</strong> in <span class="file">particle.txd</span> — in clear weather there are no clouds, so there is nothing for the picture to sit on. Switch to cloudy weather, or install the Always Clouds preset from the Timecyc Editor alongside it. Full details: <a href="sky-editor.html">Put your own picture in the sky</a>.</p>
+
+  <h2>If nothing here fixes it</h2>
+  <ul class="check">
+    <li><strong>Start clean:</strong> restore your backups of the original files, confirm the game works untouched, then add your mods back one at a time, restarting after each one.</li>
+    <li><strong>Note the details:</strong> which file you edited, what you changed, what you see instead, and whether it happens in single-player, SA-MP, or both. Those four facts are what anyone helping you will ask for first.</li>
+    <li><strong>Contact us:</strong> use the <a href="https://rinkarukoshipython.github.io/contact.html">Contact page</a> and include those details — and, if you can, a screenshot of what the game shows.</li>
+  </ul>
+
+  <h2>Quick recap</h2>
+  <ul class="check">
+    <li><strong>Restart the game fully</strong> after every import — force-close, then reopen.</li>
+    <li><strong>File names must match exactly</strong>, and DFF and TXD go in together.</li>
+    <li><strong>One change at a time</strong> — add, check, then add the next one.</li>
+    <li><strong>Back up your originals</strong> before you replace anything.</li>
+  </ul>
+
+  <footer>
+    <div class="links">
+      <a class="btn btn-solid" href="https://rinkarukoshipython.github.io/xss-txd/">Open the Editor</a>
+      <a class="btn btn-ghost" href="https://rinkarukoshipython.github.io/guides.html">All Guides</a>
+      <a class="btn btn-ghost" href="https://rinkarukoshipython.github.io/privacy.html">Privacy Policy</a>
+      <a class="btn btn-ghost" href="https://rinkarukoshipython.github.io/contact.html">Contact</a>
+    </div>
+    <p>XSS TXD is a free, browser-based editor for GTA San Andreas TXD / DFF files and game data files. Your files are edited on your own device.</p>
+    <p>GTA, Grand Theft Auto and San Andreas are trademarks of their respective owners. This is a fan-made tool and guide site, not affiliated with Rockstar Games, Take-Two Interactive, SA-MP, or ReSA.</p>
+  </footer>
+</div>
+</body>
+</html>

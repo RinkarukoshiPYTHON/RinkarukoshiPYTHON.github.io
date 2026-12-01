@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<meta name="description" content="How to put your name, crew tag, or any text on a GTA San Andreas car with XSS TXD — hood text, door text, and roof text, step by step." />
+<link rel="icon" href="data:," />
+<title>Put Your Name on a Car — XSS TXD Text Guide</title>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9470391542381024" crossorigin="anonymous"></script>
+<style>
+  :root{--bg:#0a0a0a;--bg-2:#111;--card:#161616;--card-2:#1c1c1c;--line:#2a2a2a;--line-soft:#222;--text:#f5f5f2;--muted:#b8b8b2;--muted-2:#8f8f89;--accent:#ffb800;--accent-ink:#111;--accent-soft:rgba(255,184,0,.12);--amber:#fbbf24;--radius:14px}
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.65;font-size:16.5px;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:3px}
+  a:hover{text-decoration-thickness:2px}
+  code,.file{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em;background:#242424;border:1px solid #333;padding:.08em .38em;border-radius:6px;white-space:nowrap;color:#ffd34d}
+  .topbar{position:sticky;top:0;z-index:20;background:rgba(10,10,10,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line-soft)}
+  .topbar-in{max-width:860px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .brand{font-weight:800;letter-spacing:-.02em;font-size:19px;color:var(--text);text-decoration:none;margin-right:auto;line-height:1}
+  .brand span{color:var(--accent)}
+  .brand small{display:block;font-weight:600;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted-2);margin-top:3px}
+  .topbar nav{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:9px 16px;border-radius:999px;font-weight:700;font-size:14.5px;text-decoration:none;line-height:1.2;border:1px solid var(--line)}
+  .btn-solid{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .btn-ghost{background:transparent;color:var(--text)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 16px 64px}
+  .hero{padding:34px 0 8px}
+  .hero h1{font-size:clamp(30px,6vw,44px);line-height:1.08;letter-spacing:-.03em;margin:0 0 14px;font-weight:800}
+  .hero h1 em{font-style:normal;color:var(--accent)}
+  .hero p{color:var(--muted);font-size:17.5px;margin:0 0 20px;max-width:62ch}
+  .crumbs{font-size:14px;color:var(--muted-2);margin-bottom:14px}
+  .crumbs a{color:var(--muted)}
+  h2{font-size:clamp(23px,5vw,30px);line-height:1.2;letter-spacing:-.02em;margin:38px 0 10px}
+  h3{font-size:19px;letter-spacing:-.01em;margin:30px 0 8px;line-height:1.3}
+  p{margin:0 0 14px}
+  .muted{color:var(--muted)}
+  ol.steps{list-style:none;counter-reset:step;margin:18px 0 6px;padding:0;display:grid;gap:12px}
+  ol.steps>li{counter-increment:step;background:var(--card);border:1px solid var(--line-soft);border-radius:var(--radius);padding:16px 16px 14px 58px;position:relative}
+  ol.steps>li::before{content:counter(step);position:absolute;left:16px;top:16px;width:28px;height:28px;border-radius:50%;background:var(--accent-soft);border:1px solid rgba(255,184,0,.45);color:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14.5px}
+  ol.steps h4{margin:0 0 5px;font-size:16.5px;line-height:1.35}
+  ol.steps p{margin:0 0 8px;color:var(--muted);font-size:15.5px}
+  ol.steps ul{margin:6px 0 4px;padding-left:20px;color:var(--muted);font-size:15.5px}
+  ul.check{list-style:none;padding:0;margin:12px 0;display:grid;gap:8px}
+  ul.check li{padding-left:28px;position:relative;color:var(--muted);font-size:15.5px}
+  ul.check li::before{content:"";position:absolute;left:2px;top:8px;width:9px;height:9px;border-radius:3px;background:var(--accent)}
+  ul.check li strong{color:var(--text)}
+  .note{border-radius:var(--radius);padding:15px 17px;margin:16px 0;font-size:15.5px;line-height:1.6}
+  .note p{margin:0 0 8px}.note p:last-child{margin:0}
+  .note-honest{background:#1a1607;border:1px solid #4a3a08;color:#e8ddba}
+  .note-info{background:var(--card-2);border:1px solid var(--line);color:var(--muted)}
+  .note-title{display:block;font-weight:800;font-size:13px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px;color:var(--accent)}
+  footer{border-top:1px solid var(--line-soft);margin-top:52px;padding-top:26px}
+  footer .links{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+  footer p{color:var(--muted-2);font-size:14px;max-width:64ch}
+  @media (max-width:640px){body{font-size:16px}.topbar-in{padding:10px 14px}.wrap{padding:0 14px 52px}ol.steps>li{padding:15px 14px 13px 52px}ol.steps>li::before{left:13px;top:15px}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="https://rinkarukoshipython.github.io/">XSS <span>TXD</span><small>Guides</small></a>
+    <nav aria-label="Main links">
+      <a class="btn btn-solid" href="https://rinkarukoshipython.github.io/xss-txd/">Open the Editor</a>
+      <a class="btn btn-ghost" href="https://rinkarukoshipython.github.io/guides.html">All Guides</a>
+    </nav>
+  </div>
+</header>
+<div class="wrap">
+  <div class="hero">
+    <p class="crumbs"><a href="https://rinkarukoshipython.github.io/guides.html">Guides</a> &rsaquo; Text on Cars</p>
+    <h1>Put your name <em>on a car</em></h1>
+    <p>Your name, your crew tag, a word on the hood — this is the most-requested car edit in XSS TXD, and the easiest one to get right. This guide walks through it exactly: which texture to edit, where the text goes, and the one mistake that makes text show up in the wrong place.</p>
+  </div>
+
+  <h2>How it works</h2>
+  <p>A car's paint is a texture — a flat picture wrapped around the 3D model. When you add text in XSS TXD, you are drawing that text onto the flat texture. The game then wraps the texture back onto the car, and your text appears on the body panel. The trick is picking the <strong>right texture</strong>: a car has several — one for the body, one for the hood, one for the doors, and so on. Text drawn on the wrong texture lands on the wrong panel, or repeats where you don't want it.</p>
+  <p>The classic example: text meant for the hood can also appear on the nose of the car, because the hood and the nose sometimes share one texture. The fix is to edit only the part of the texture that maps to the hood — or, if the car has a separate hood texture, to use that one alone.</p>
+  <ul class="check">
+    <li><strong>Client-side only:</strong> only you see your text. Other players still see the standard car.</li>
+    <li><strong>Visual only:</strong> the car drives exactly the same. Text never changes handling or speed.</li>
+    <li><strong>File names matter:</strong> never rename the downloaded <span class="file">.dff</span> or <span class="file">.txd</span> files — the name is how the game knows which car they replace.</li>
+  </ul>
+
+  <h2>Step by step: text on the hood</h2>
+  <ol class="steps">
+    <li>
+      <h4>Load the car's DFF and TXD together</h4>
+      <p>Open the <a href="https://rinkarukoshipython.github.io/xss-txd/">XSS TXD editor</a> and upload the car's <span class="file">.dff</span> and <span class="file">.txd</span> files. A DFF usually pairs with a TXD of the same name — load both, so you get the 3D Preview as well as the textures. If you only have the TXD, you can still add text, but you won't be able to check it on the model until you install it.</p>
+    </li>
+    <li>
+      <h4>Find the hood texture</h4>
+      <p>Look through the texture list for the one that covers the hood. Car textures are usually named after the part they cover. If there is a separate hood texture, pick that one — your text will only appear on the hood. If the hood shares a texture with another part, note which part shares it, because your text may show there too.</p>
+    </li>
+    <li>
+      <h4>Add your text</h4>
+      <p>Use the text tool: type your name or tag, then move it, resize it, and rotate it into place. Keep it smaller than you think — text that fills the whole texture will wrap around panel edges and look stretched in-game. Short words in a bold, simple font read best from a distance. A light color on a dark car (or dark on light) reads far better than a color close to the paint.</p>
+    </li>
+    <li>
+      <h4>Check it in the 3D Preview — before you download</h4>
+      <p>Open the 3D Preview and rotate around the car. Read your text from the front, from above, and from the driver's side. This is where you catch the two usual mistakes: text that reads backwards (it was placed flipped on the texture), and text that sits half on the hood and half on the nose. Fix the position now — it is much faster than re-installing the mod to find out.</p>
+    </li>
+    <li>
+      <h4>Download and install</h4>
+      <p>Download the finished <span class="file">.txd</span> (and <span class="file">.dff</span> if you changed the model too). On iPhone, import both files through ReSA's file import, restart the game, and spawn the car. On PC or single-player, replace the originals the standard way — and keep a backup of the untouched files first. Full install steps are in <a href="https://rinkarukoshipython.github.io/guides.html#guide-install">Guide 1</a>.</p>
+    </li>
+  </ol>
+
+  <h2>Where else text works well</h2>
+  <ul class="check">
+    <li><strong>Doors:</strong> a crew name or number on the door reads well because the door texture is large and flat. Keep it centered so it doesn't run onto the handle or the window frame.</li>
+    <li><strong>Roof:</strong> good for text meant to be read from above — but remember most players see the car from the side, so roof text is mostly for screenshots.</li>
+    <li><strong>Rear:</strong> a small tag under the rear window works, but the rear texture is often shared with the bumper — check the 3D Preview for repeats.</li>
+    <li><strong>Plates and stickers:</strong> instead of text on the paint, you can add an image — a logo or a picture — the same way. Images follow the same rules: pick the right texture, check the preview, keep it simple.</li>
+  </ul>
+
+  <div class="note note-info">
+    <span class="note-title">The one rule that saves the most time</span>
+    <p><strong>Change one thing, then check.</strong> Add the text, check the 3D Preview, download, test in-game. If you add text to five textures at once and something looks wrong, you won't know which one caused it. One texture at a time is slower to describe and faster in practice.</p>
+  </div>
+
+  <h2>Troubleshooting</h2>
+  <ul class="check">
+    <li><strong>Text shows on the wrong panel too:</strong> the texture is shared between two parts. Move the text to the area of the texture that maps only to the panel you want — use the 3D Preview to find which area that is.</li>
+    <li><strong>Text reads backwards in-game:</strong> the texture is mirrored on that panel. Flip the text horizontally in the editor and check the preview again.</li>
+    <li><strong>Text is stretched or blurry:</strong> the texture is low-resolution, or the text spans a part of the texture that stretches across a curved panel. Make the text smaller and keep it on the flat center of the panel.</li>
+    <li><strong>Text doesn't show at all:</strong> check the basics first — the file name must match the original car, both the DFF and TXD should be imported, and the game needs a full restart. If it still won't appear, re-download from XSS TXD and try the import again.</li>
+    <li><strong>Text shows for you but not for other players:</strong> that is normal. Texture mods are client-side — only you see them.</li>
+  </ul>
+
+  <h2>Quick recap</h2>
+  <ul class="check">
+    <li><strong>Pick the right texture</strong> — hood text goes on the hood texture, not the body texture.</li>
+    <li><strong>Keep it short, bold, and high-contrast</strong> so it reads at driving distance.</li>
+    <li><strong>Always check the 3D Preview</strong> for backwards text and panel repeats before downloading.</li>
+    <li><strong>Never rename the files</strong>, and back up the originals before replacing them.</li>
+  </ul>
+
+  <footer>
+    <div class="links">
+      <a class="btn btn-solid" href="https://rinkarukoshipython.github.io/xss-txd/">Open the Editor</a>
+      <a class="btn btn-ghost" href="https://rinkarukoshipython.github.io/guides.html">All Guides</a>
+      <a class="btn btn-ghost" href="https://rinkarukoshipython.github.io/privacy.html">Privacy Policy</a>
+      <a class="btn btn-ghost" href="https://rinkarukoshipython.github.io/contact.html">Contact</a>
+    </div>
+    <p>XSS TXD is a free, browser-based editor for GTA San Andreas TXD / DFF files and game data files. Your files are edited on your own device.</p>
+    <p>GTA, Grand Theft Auto and San Andreas are trademarks of their respective owners. This is a fan-made tool and guide site, not affiliated with Rockstar Games, Take-Two Interactive, SA-MP, or ReSA.</p>
+  </footer>
+</div>
+</body>
+</html>

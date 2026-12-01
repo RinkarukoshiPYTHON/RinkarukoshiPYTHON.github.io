@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<meta name="description" content="How to use the XSS TXD Sky Editor: put your own picture in the GTA San Andreas sky with particle.txd, and what to do when it doesn't show up in ReSA." />
+<link rel="icon" href="data:," />
+<title>Put Your Own Picture in the Sky — XSS TXD Sky Editor Guide</title>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9470391542381024" crossorigin="anonymous"></script>
+<style>
+  :root{--bg:#0a0a0a;--bg-2:#111;--card:#161616;--card-2:#1c1c1c;--line:#2a2a2a;--line-soft:#222;--text:#f5f5f2;--muted:#b8b8b2;--muted-2:#8f8f89;--accent:#ffb800;--accent-ink:#111;--accent-soft:rgba(255,184,0,.12);--amber:#fbbf24;--radius:14px}
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.65;font-size:16.5px;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:3px}
+  a:hover{text-decoration-thickness:2px}
+  code,.file{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em;background:#242424;border:1px solid #333;padding:.08em .38em;border-radius:6px;white-space:nowrap;color:#ffd34d}
+  .topbar{position:sticky;top:0;z-index:20;background:rgba(10,10,10,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line-soft)}
+  .topbar-in{max-width:860px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .brand{font-weight:800;letter-spacing:-.02em;font-size:19px;color:var(--text);text-decoration:none;margin-right:auto;line-height:1}
+  .brand span{color:var(--accent)}
+  .brand small{display:block;font-weight:600;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted-2);margin-top:3px}
+  .topbar nav{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:9px 16px;border-radius:999px;font-weight:700;font-size:14.5px;text-decoration:none;line-height:1.2;border:1px solid var(--line)}
+  .btn-solid{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .btn-ghost{background:transparent;color:var(--text)}
+  .wrap{max-width:860px;margin:0 auto;padding:0 16px 64px}
+  .hero{padding:34px 0 8px}
+  .hero h1{font-size:clamp(30px,6vw,44px);line-height:1.08;letter-spacing:-.03em;margin:0 0 14px;font-weight:800}
+  .hero h1 em{font-style:normal;color:var(--accent)}
+  .hero p{color:var(--muted);font-size:17.5px;margin:0 0 20px;max-width:62ch}
+  .crumbs{font-size:14px;color:var(--muted-2);margin-bottom:14px}
+  .crumbs a{color:var(--muted)}
+  h2{font-size:clamp(23px,5vw,30px);line-height:1.2;letter-spacing:-.02em;margin:38px 0 10px}
+  h3{font-size:19px;letter-spacing:-.01em;margin:30px 0 8px;line-height:1.3}
+  p{margin:0 0 14px}
+  .muted{color:var(--muted)}
+  ol.steps{list-style:none;counter-reset:step;margin:18px 0 6px;padding:0;display:grid;gap:12px}
+  ol.steps>li{counter-increment:step;background:var(--card);border:1px solid var(--line-soft);border-radius:var(--radius);padding:16px 16px 14px 58px;position:relative}
+  ol.steps>li::before{content:counter(step);position:absolute;left:16px;top:16px;width:28px;height:28px;border-radius:50%;background:var(--accent-soft);border:1px solid rgba(255,184,0,.45);color:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14.5px}
+  ol.steps h4{margin:0 0 5px;font-size:16.5px;line-height:1.35}
+  ol.steps p{margin:0 0 8px;color:var(--muted);font-size:15.5px}
+  ol.steps ul{margin:6px 0 4px;padding-left:20px;color:var(--muted);font-size:15.5px}
+  ul.check{list-style:none;padding:0;margin:12px 0;display:grid;gap:8px}
+  ul.check li{padding-left:28px;position:relative;color:var(--muted);font-size:15.5px}
+  ul.check li::before{content:"";position:absolute;left:2px;top:8px;width:9px;height:9px;border-radius:3px;background:var(--accent)}
+  ul.check li strong{color:var(--text)}
+  .note{border-radius:var(--radius);padding:15px 17px;margin:16px 0;font-size:15.5px;line-height:1.6}
+  .note p{margin:0 0 8px}.note p:last-child{margin:0}
+  .note-honest{background:#1a1607;border:1px solid #4a3a08;color:#e8ddba}
+  .note-info{background:var(--card-2);border:1px solid var(--line);color:var(--muted)}
+  .note-title{display:block;font-weight:800;font-size:13px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px;color:var(--accent)}
+  footer{border-top:1px solid var(--line-soft);margin-top:52px;padding-top:26px}
+  footer .links{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+  footer p{color:var(--muted-2);font-size:14px;max-width:64ch}
+  @media (max-width:640px){body{font-size:16px}.topbar-in{padding:10px 14px}.wrap{padding:0 14px 52px}ol.steps>li{padding:15px 14px 13px 52px}ol.steps>li::before{left:13px;top:15px}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="https://rinkarukoshipython.github.io/">XSS <span>TXD</span><small>Guides</small></a>
+    <nav aria-label="Main links">
+      <a class="btn btn-solid" href="https://rinkarukoshipython.github.io/xss-txd/">Open the Editor</a>
+      <a class="btn btn-ghost" href="https://rinkarukoshipython.github.io/guides.html">All Guides</a>
+    </nav>
+  </div>
+</header>
+<div class="wrap">
+  <div class="hero">
+    <p class="crumbs"><a href="https://rinkarukoshipython.github.io/guides.html">Guides</a> &rsaquo; Sky Editor</p>
+    <h1>Put your own picture <em>in the sky</em></h1>
+    <p>The XSS TXD Sky Editor replaces the clouds in GTA San Andreas with your own image — a logo, a face, artwork, anything. It edits <span class="file">particle.txd</span>, the file that holds the game's cloud textures. This guide explains how it works, how to use it, and — honestly — when your picture will and won't show up in the game.</p>
+  </div>
+
+  <h2>First, understand what the Sky Editor actually changes</h2>
+  <p>Your picture does <strong>not</strong> become the whole sky. In GTA San Andreas, the sky itself is a color gradient controlled by <span class="file">timecyc.dat</span> — that is a different editor (see the <a href="https://rinkarukoshipython.github.io/guides.html#guide-editor">Timecyc Editor</a>). The Sky Editor only replaces the <strong>cloud textures</strong> inside <span class="file">particle.txd</span>.</p>
+  <p>That has one big consequence: <strong>your picture only appears where clouds appear.</strong> In clear weather with an empty sky, there are no clouds for your picture to sit on, so you will see nothing — even though the mod is installed correctly. This is the single most common "it doesn't work" report, and most of the time the file is fine; the weather just isn't showing clouds.</p>
+  <ul class="check">
+    <li><strong>What changes:</strong> the cloud textures (<span class="file">cloud</span> and <span class="file">cloud001</span>) inside <span class="file">particle.txd</span>.</li>
+    <li><strong>What doesn't change:</strong> the sky color, the sun, the stars, or the weather itself. Sky color belongs in the Timecyc Editor.</li>
+    <li><strong>Where it shows:</strong> on clouds, in cloudy weather — not across the whole sky, and not in clear weather.</li>
+    <li><strong>Client-side only:</strong> only you see your sky. Other players on a server see their own sky.</li>
+  </ul>
+
+  <h2>How to make your sky picture</h2>
+  <ol class="steps">
+    <li>
+      <h4>Pick a picture that survives being a cloud</h4>
+      <p>Clouds in the game are soft, stretched, and seen from far below. A picture with one big, bold subject works best — a logo, a face, a simple drawing. Fine detail, small text, and thin lines get lost. A square picture works well; very wide or very tall pictures get cropped.</p>
+    </li>
+    <li>
+      <h4>Open the Sky Editor in XSS TXD</h4>
+      <p>Go to the <a href="https://rinkarukoshipython.github.io/xss-txd/">XSS TXD editor</a> and open the Sky Editor. Upload your picture. The editor is images-only on purpose: there are no timecyc settings here, because the Timecyc Editor already handles sky colors separately.</p>
+    </li>
+    <li>
+      <h4>Check the preview</h4>
+      <p>The preview shows your picture as it will sit on the cloud textures. If the important part of your picture is cut off at the edges, pick a different crop or a simpler picture before you download.</p>
+    </li>
+    <li>
+      <h4>Download particle.txd</h4>
+      <p>Download the finished <span class="file">particle.txd</span>. The editor writes your picture into the cloud textures at full opacity — clouds are forced opaque so your picture isn't washed out by transparency. Keep the file name exactly as it is: <span class="file">particle.txd</span>.</p>
+    </li>
+    <li>
+      <h4>Install it like any other TXD mod</h4>
+      <p>On iPhone, import <span class="file">particle.txd</span> through ReSA's file import, the same way as any car or skin texture (see <a href="https://rinkarukoshipython.github.io/guides.html#guide-install">Guide 1</a>). Keep a backup of the original <span class="file">particle.txd</span> first, so you can go back to normal clouds any time.</p>
+    </li>
+  </ol>
+
+  <h2>Make clouds appear: pair it with the Always Clouds preset</h2>
+  <p>Because your picture only shows on clouds, the most useful companion to the Sky Editor is the <strong>Always Clouds</strong> preset in the Timecyc Editor. It forces clouds to appear in every weather, so your picture has something to sit on even when the game would normally pick clear skies.</p>
+  <ol class="steps">
+    <li>
+      <h4>Open the Timecyc Editor</h4>
+      <p>In XSS TXD, open the Timecyc Editor — the separate editor for sky colors and weather. Load your <span class="file">timecyc.dat</span> or start from the built-in default.</p>
+    </li>
+    <li>
+      <h4>Apply the Always Clouds preset</h4>
+      <p>Tap the Always Clouds preset. It sets the cloud values so clouds show in all weathers. You can still apply a sky-color preset afterwards — Always Clouds only touches the cloud settings, not the colors.</p>
+    </li>
+    <li>
+      <h4>Download timecyc.dat and install both files</h4>
+      <p>Download the finished <span class="file">timecyc.dat</span> and install it alongside your <span class="file">particle.txd</span>. Both files work together: one puts clouds in the sky, the other puts your picture on them. Restart the game after installing.</p>
+    </li>
+  </ol>
+
+  <div class="note note-honest">
+    <span class="note-title">Honest note — the ReSA test</span>
+    <p>On a real iPhone in ReSA, the Mod Loader accepted <span class="file">particle.txd</span> and listed it as added and ON — but the sky picture was still not visible in-game in that test. That test used a version before the clouds were forced fully opaque, and it was done in weather that may simply have had no clouds. So: the file installs correctly, and the opaque-cloud fix plus Always Clouds are the two things most likely to make it show. If you try it and still see nothing, try cloudy weather first, then check the troubleshooting guide — and tell us what weather you were in, because that detail matters more than anything else here.</p>
+  </div>
+
+  <h2>Troubleshooting</h2>
+  <ul class="check">
+    <li><strong>Nothing in the sky:</strong> you are probably in clear weather. Switch to cloudy weather, or install the Always Clouds <span class="file">timecyc.dat</span> from the Timecyc Editor.</li>
+    <li><strong>Picture is there but faint or washed out:</strong> re-download <span class="file">particle.txd</span> from the current Sky Editor — older versions did not force the clouds fully opaque.</li>
+    <li><strong>Picture looks stretched or cut off:</strong> that is the cloud texture shape, not a bug. Use a square picture with the subject in the center.</li>
+    <li><strong>Only part of the picture shows:</strong> the game scatters the cloud texture across the sky, so you see pieces of it at a time. Big, simple pictures read best.</li>
+    <li><strong>Sky color is wrong:</strong> that is not the Sky Editor's job — change sky colors in the Timecyc Editor, not here.</li>
+  </ul>
+
+  <h2>Quick recap</h2>
+  <ul class="check">
+    <li><strong>Sky Editor = your picture on the clouds</strong> in <span class="file">particle.txd</span>. It is not a whole-sky image.</li>
+    <li><strong>Always Clouds in the Timecyc Editor</strong> makes sure clouds — and your picture — actually appear.</li>
+    <li><strong>Bold, simple, square pictures</strong> work best. Fine detail gets lost in the sky.</li>
+    <li><strong>Back up the original</strong> <span class="file">particle.txd</span> before you replace it.</li>
+  </ul>
+
+  <footer>
+    <div class="links">
+      <a class="btn btn-solid" href="https://rinkarukoshipython.github.io/xss-txd/">Open the Editor</a>
+      <a class="btn btn-ghost" href="https://rinkarukoshipython.github.io/guides.html">All Guides</a>
+      <a class="btn btn-ghost" href="https://rinkarukoshipython.github.io/privacy.html">Privacy Policy</a>
+      <a class="btn btn-ghost" href="https://rinkarukoshipython.github.io/contact.html">Contact</a>
+    </div>
+    <p>XSS TXD is a free, browser-based editor for GTA San Andreas TXD / DFF files and game data files. Your files are edited on your own device.</p>
+    <p>GTA, Grand Theft Auto and San Andreas are trademarks of their respective owners. This is a fan-made tool and guide site, not affiliated with Rockstar Games, Take-Two Interactive, SA-MP, or ReSA.</p>
+  </footer>
+</div>
+</body>
+</html>
