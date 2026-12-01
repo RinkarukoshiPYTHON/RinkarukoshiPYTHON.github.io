@@ -301,6 +301,16 @@ dialog textarea { width: 100%; min-height: 220px; background: var(--slate-900); 
 .design-layer.hidden-el .design-layer-name { opacity: 0.45; text-decoration: line-through; }
 .design-thumb { width: 48px; height: 48px; flex: none; border-radius: 6px; background: #000; object-fit: contain; }
 .design-layer-name { flex: 1; min-width: 0; font-weight: 600; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.design-picker {
+  position: absolute; left: 56px; top: 0; bottom: 0; width: min(300px, 82vw); z-index: 5;
+  display: flex; flex-direction: column; background: var(--slate-800); border-right: 1px solid var(--slate-600);
+  box-shadow: 8px 0 30px rgba(0, 0, 0, 0.4);
+}
+.design-picker-search { padding: 8px 10px; border-bottom: 1px solid var(--slate-600); }
+.design-picker-search input {
+  width: 100%; min-height: var(--tap); padding: 8px 10px; background: var(--slate-900);
+  border: 1px solid var(--slate-500); border-radius: var(--radius-sm); color: var(--chalk); font-size: 15px;
+}
 .design-busy {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 12px;
   background: rgba(22, 28, 39, 0.72); font-weight: 600; z-index: 8;
@@ -315,6 +325,7 @@ dialog textarea { width: 100%; min-height: 220px; background: var(--slate-900); 
   }
   .design-props.open { transform: translateY(0); }
   .design-layers { left: 52px; }
+  .design-picker { left: 52px; }
   .design-tools { width: 52px; }
 }
 
@@ -436,6 +447,7 @@ dialog textarea { width: 100%; min-height: 220px; background: var(--slate-900); 
         <button data-tool="circle" class="dtool" title="Circle" aria-label="Circle"></button>
         <button id="dToolColor" class="dtool" title="Color" aria-label="Color"></button>
         <button id="dToolLayers" class="dtool" title="Layers" aria-label="Layers"></button>
+        <button id="dToolAdd" class="dtool" title="Add layer" aria-label="Add layer"></button>
         <button id="dUndo" class="dtool" title="Undo" aria-label="Undo" disabled></button>
         <button id="dRedo" class="dtool" title="Redo" aria-label="Redo" disabled></button>
       </div>
@@ -455,6 +467,11 @@ dialog textarea { width: 100%; min-height: 220px; background: var(--slate-900); 
       <div class="design-layers" id="dLayers" hidden>
         <div class="design-layers-head"><span>Layers</span><button id="dLayersClose" class="btn icon" title="Close" aria-label="Close"></button></div>
         <ul id="dLayerList" class="design-layer-list"></ul>
+      </div>
+      <div class="design-picker" id="dPicker" hidden>
+        <div class="design-layers-head"><span>Add layer</span><button id="dPickerClose" class="btn icon" title="Close" aria-label="Close"></button></div>
+        <div class="design-picker-search"><input id="dPickerSearch" type="search" placeholder="Search hash" autocomplete="off"></div>
+        <ul id="dPickerList" class="design-layer-list"></ul>
       </div>
       <div id="dBusy" class="design-busy" hidden><div class="spinner"></div><span id="dBusyText">Working…</span></div>
     </div>
@@ -4210,18 +4227,49 @@ async function parseOldgen(bytes) {
     }
     sections.push(s);
   }
-  const valuesOffset = o;
+  let valuesOffset = o;
   o += 8 * nfile;
   const files = [];
-  for (let i = 0; i < nfile; i++) {
-    const name = dv.getUint32(o, true), type = dv.getUint32(o + 4, true), n = u64(dv, o + 8);
-    o += 16;
-    if (n > nsec) throw new Error(`File table entry ${i} lists ${n} section offsets (only ${nsec} sections).`);
-    const offs = [];
-    for (let k = 0; k < n; k++, o += 8) offs.push(u64(dv, o));
-    files.push({ index: i, name, type, offs, sizes: [] });
+  // Cyberface (.png) files carry an extra table between the section descriptors and the values
+  // array, so the file table does not sit where the standard layout puts it — the first entry
+  // then reads garbage (hundreds of thousands of "offsets"). When that happens, scan for the
+  // real file table: the entry chain that parses cleanly and ends exactly at headerSize.
+  const readFileTable = (start) => {
+    let p = start;
+    const out = [];
+    for (let i = 0; i < nfile; i++) {
+      if (p + 16 > headerSize) return null;
+      const name = dv.getUint32(p, true), type = dv.getUint32(p + 4, true), n = u64(dv, p + 8);
+      p += 16;
+      if (n < 1 || n > nsec) return null;
+      const offs = [];
+      for (let k = 0; k < n; k++, p += 8) {
+        if (p + 8 > headerSize) return null;
+        const off = u64(dv, p);
+        if (off >= sections[k].usize) return null;
+        offs.push(off);
+      }
+      out.push({ index: i, name, type, offs, sizes: [] });
+    }
+    return p === headerSize ? out : null;
+  };
+  let table = null;
+  try {
+    table = readFileTable(o);
+    if (!table) throw new Error('standard file table invalid');
+  } catch (e) {
+    table = null;
   }
-  if (o !== headerSize) warnings.push(`File table ends at ${hex(o)}, header size field says ${hex(headerSize)}.`);
+  if (!table) {
+    // Scan 8-byte-aligned candidate starts between the descriptors and headerSize.
+    for (let cand = valuesOffset; cand + 16 <= headerSize; cand += 8) {
+      const t = readFileTable(cand);
+      if (t) { table = t; valuesOffset = cand - 8 * Number(nfile); o = cand; break; }
+    }
+    if (!table) throw new Error(`File table entry 0 lists ${u64(dv, o + 8)} section offsets (only ${nsec} sections).`);
+  }
+  for (const f of table) files.push(f);
+  o = headerSize;
   // A file's size in a section = distance to the next file's start in that section.
   sections.forEach((s, si) => {
     const pts = [...new Set(files.filter((f) => f.offs.length > si).map((f) => f.offs[si]))].sort((a, b) => a - b);
@@ -4347,6 +4395,16 @@ function resolveLayout(t, platform = 'unknown') {
 
 /** Texture layout object (offsets relative to the slot bytes) in the shape the viewer/editor uses. */
 function texLayout(t, alt = { format: t.format, mips: t.mips }) {
+  // Some records (e.g. Android cyberface 9cf76119, slot 22 bytes short of a full RGBA8 chain)
+  // match no known layout, so t.format is unset — never crash on them; report instead.
+  if (!alt.format || !FORMATS[alt.format]) {
+    return {
+      container: 'oldgen', source: 'texture record', format: alt.format || 'unknown', width: t.width, height: t.height,
+      mips: 0, levels: [], faces: 1, confidence: 'guess', error: `No ${t.width}×${t.height} layout fits the ${t.slot}-byte slot (enum ${t.fmtEnum}).`,
+      notes: [`Engine format enum ${t.fmtEnum} → unknown layout (slot ${t.slot} bytes)`,
+        `Record at section 0 + ${hex(t.rec)}, pixels at section 1 + ${hex(t.file.offs[1] + t.offset)}, slot ${t.slot} bytes`],
+    };
+  }
   const levels = chainLayout(alt.format, t.width, t.height, alt.mips);
   return {
     container: 'oldgen', source: 'texture record', format: alt.format, width: t.width, height: t.height,
@@ -5149,11 +5207,12 @@ return { decodeImageBytes, bitmapToRGBA, importImageFile, rgbaToBlob, rgbaToCanv
 __m.js_ui_design_js = (() => {
 // Design mode — Canva-style UI editor for the opened iOS .iff.
 //
-// What it does: renders every texture of the open file as a draggable element on a
-// phone-frame artboard. Move / resize / tint / replace textures, add text, images and
-// shapes, then Export writes the changed textures back with the same rebuildPayload +
-// setData path the Edit tab uses, rebuilds with archive.build() (which validates the
-// result) and downloads the file.
+// What it does: the texture the user selected in the Entries list opens as the single
+// element on a phone-frame artboard (nothing else is dumped on the canvas). More
+// textures are added one at a time with "Add layer". Move / resize / tint / replace
+// textures, add text, images and shapes, then Export writes the changed textures back
+// with the same rebuildPayload + setData path the Edit tab uses, rebuilds with
+// archive.build() (which validates the result) and downloads the file.
 //
 // Safety: the original archive bytes are never touched in place — edits live in this
 // module's element list until Export. Position/size on the artboard is preview-only
@@ -5196,6 +5255,7 @@ const IC = {
   rotate: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>',
   props: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h10M18 8h2M4 16h4M12 16h8"/><circle cx="16" cy="8" r="2"/><circle cx="10" cy="16" r="2"/></svg>',
   close: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
 };
 
 // ------------------------------------------------------------------ state
@@ -5356,6 +5416,11 @@ function syncHistoryButtons() {
 }
 
 // ------------------------------------------------------------------ load textures into elements
+// Scan every entry once to build the texture catalogue (D.texList) — the picker and
+// undo/redo need it — but only the texture the user selected in the Entries list goes
+// on the canvas. Everything else stays out until the user adds it one at a time with
+// "Add layer". (texIdx is always the index in D.texList, so undo/redo restores the
+// right texture even when only some textures are on the canvas.)
 async function loadElements() {
   const a = D.archive;
   const entries = a.entries.filter((e) => !e.isDir && !e.deleted);
@@ -5375,24 +5440,77 @@ async function loadElements() {
   }
   D.texList = found;
   D.elements = [];
-  // Flow layout: each texture at its own aspect, capped so the board stays usable.
-  let cx = 8, cy = 8, rowH = 0;
-  const BW = D.board.w, BH = D.board.h;
-  for (const f of found) {
-    const sc = Math.min(1, 160 / Math.max(f.w, f.h), (BW - 16) / Math.max(1, f.w), (BH - 16) / Math.max(1, f.h));
-    const w = Math.max(24, Math.round(f.w * sc)), h = Math.max(24, Math.round(f.h * sc));
-    if (cx + w > BW - 8) { cx = 8; cy += rowH + 8; rowH = 0; }
-    if (cy + h > BH - 8) { cy = 8; } // pack on top again rather than off-board
-    const el = { id: uid++, kind: 'tex', name: f.name, x: cx, y: cy, w, h, opacity: 1, tint: null, visible: true,
-      canvas: makeCanvas(f.w, f.h), changed: false, entry: f.entry, tex: f.tex, origData: f.data, origRGBA: f.rgba,
-      replacedRGBA: null, nw: f.w, nh: f.h, texIdx: D.elements.length };
-    repaintTex(el);
-    D.elements.push(el);
-    cx += w + 8; rowH = Math.max(rowH, h);
-  }
   D.selId = null;
   D.past = []; D.future = [];
   syncHistoryButtons();
+  // Only the selected entry goes on the canvas.
+  const st = appState();
+  const selEntry = st && st.sel ? st.sel.entry : null;
+  if (!selEntry) { toast('Select a texture first'); return; }
+  const idx = D.texList.findIndex((t) => t.entry === selEntry);
+  if (idx < 0) { toast('Select a texture first'); return; }
+  const el = makeTexElement(D.texList[idx], idx);
+  el.x = Math.round((D.board.w - el.w) / 2);
+  el.y = Math.round((D.board.h - el.h) / 2);
+  D.elements.push(el);
+  D.selId = el.id;
+}
+function makeTexElement(f, texIdx) {
+  const BW = D.board.w, BH = D.board.h;
+  const sc = Math.min(1, 160 / Math.max(f.w, f.h), (BW - 16) / Math.max(1, f.w), (BH - 16) / Math.max(1, f.h));
+  const w = Math.max(24, Math.round(f.w * sc)), h = Math.max(24, Math.round(f.h * sc));
+  const el = { id: uid++, kind: 'tex', name: f.name, x: 0, y: 0, w, h, opacity: 1, tint: null, visible: true,
+    canvas: makeCanvas(f.w, f.h), changed: false, entry: f.entry, tex: f.tex, origData: f.data, origRGBA: f.rgba,
+    replacedRGBA: null, nw: f.w, nh: f.h, texIdx };
+  repaintTex(el);
+  return el;
+}
+function addTexLayer(idx) {
+  const f = D.texList[idx];
+  if (!f) return;
+  const el = makeTexElement(f, idx);
+  addAtCenter(el);
+  toast('Layer added');
+}
+// Small 48px thumbnail straight from RGBA (no full-size canvas, so a 393-texture file stays fast).
+function thumbCanvas(rgba, w, h) {
+  const c = document.createElement('canvas');
+  c.width = 48; c.height = 48;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 48, 48);
+  const k = Math.min(48 / w, 48 / h);
+  const dw = Math.max(1, Math.round(w * k)), dh = Math.max(1, Math.round(h * k));
+  const ox = Math.round((48 - dw) / 2), oy = Math.round((48 - dh) / 2);
+  const small = new Uint8ClampedArray(dw * dh * 4);
+  for (let y = 0; y < dh; y++) {
+    const sy = Math.min(h - 1, Math.floor(y / k));
+    for (let x = 0; x < dw; x++) {
+      const sx = Math.min(w - 1, Math.floor(x / k));
+      const si = (sy * w + sx) * 4, di = (y * dw + x) * 4;
+      small[di] = rgba[si]; small[di + 1] = rgba[si + 1]; small[di + 2] = rgba[si + 2]; small[di + 3] = rgba[si + 3];
+    }
+  }
+  ctx.putImageData(new ImageData(small, dw, dh), ox, oy);
+  return c;
+}
+// ------------------------------------------------------------------ add-layer picker
+function renderPicker() {
+  const q = ($('dPickerSearch').value || '').trim().toLowerCase();
+  const ul = $('dPickerList');
+  ul.innerHTML = '';
+  for (let i = 0; i < D.texList.length; i++) {
+    const f = D.texList[i];
+    if (q && !f.name.toLowerCase().includes(q)) continue;
+    const li = document.createElement('li');
+    li.className = 'design-layer';
+    const thumb = thumbCanvas(f.rgba, f.w, f.h);
+    thumb.className = 'design-thumb';
+    const nm = document.createElement('span');
+    nm.className = 'design-layer-name'; nm.textContent = f.name;
+    li.append(thumb, nm);
+    li.addEventListener('click', () => { addTexLayer(i); $('dPicker').hidden = true; });
+    ul.appendChild(li);
+  }
 }
 
 // ------------------------------------------------------------------ render artboard
@@ -5727,7 +5845,7 @@ async function open() {
   busy('Loading textures…');
   try {
     await loadElements();
-    if (!D.elements.length) toast('No textures in this file.', 'error');
+    if (!D.texList.length) toast('No textures in this file.', 'error');
   } catch (err) { toast(err.message, 'error'); } finally { busy(''); }
   syncBoardLabel();
   render(); renderProps(); renderLayers();
@@ -5787,7 +5905,7 @@ function setTool(t) {
   if (t === 'circle') { addShape('circle'); setTool('select'); return; }
 }
 function wire() {
-  const icons = { dBack: IC.back, dOrient: IC.rotate, dPropsToggle: IC.props, dToolColor: IC.color, dToolLayers: IC.layers, dUndo: IC.undo, dRedo: IC.redo, dLayersClose: IC.close };
+  const icons = { dBack: IC.back, dOrient: IC.rotate, dPropsToggle: IC.props, dToolColor: IC.color, dToolLayers: IC.layers, dToolAdd: IC.plus, dUndo: IC.undo, dRedo: IC.redo, dLayersClose: IC.close, dPickerClose: IC.close };
   for (const [id, svg] of Object.entries(icons)) { const b = $(id); if (b) b.innerHTML = svg; }
   document.querySelectorAll('.design-tools [data-tool]').forEach((b) => { b.innerHTML = IC[b.dataset.tool] || ''; });
   $('btnDesign').addEventListener('click', open);
@@ -5811,6 +5929,13 @@ function wire() {
   });
   $('dToolLayers').addEventListener('click', () => { $('dLayers').hidden = !$('dLayers').hidden; renderLayers(); });
   $('dLayersClose').addEventListener('click', () => { $('dLayers').hidden = true; });
+  $('dToolAdd').addEventListener('click', () => {
+    const p = $('dPicker');
+    p.hidden = !p.hidden;
+    if (!p.hidden) { $('dPickerSearch').value = ''; renderPicker(); $('dPickerSearch').focus(); }
+  });
+  $('dPickerClose').addEventListener('click', () => { $('dPicker').hidden = true; });
+  $('dPickerSearch').addEventListener('input', renderPicker);
   $('dUndo').addEventListener('click', undo);
   $('dRedo').addEventListener('click', redo);
   $('dZoomFit').addEventListener('click', () => applyZoom(fitZoom()));
