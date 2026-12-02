@@ -90,6 +90,13 @@ static BOOL hooked_GetDoubleDribble(void) {
 }
 
 static void installRuleHooks(void) {
+    // MSHookFunction lives in CydiaSubstrate. It must be resolved at runtime
+    // and checked — calling a NULL function pointer would crash the game on
+    // launch if Substrate is not loaded yet. If it is missing, skip all
+    // hooks gracefully (menu still shows, toggles just do nothing).
+    typedef void (*MSHookFunction_t)(void *symbol, void *hook, void **orig);
+    MSHookFunction_t hookFn = (MSHookFunction_t)dlsym(RTLD_DEFAULT, "MSHookFunction");
+    if (!hookFn) return;
     // Mangled C++ names (from the binary symtab, verified 2026-12-02).
     struct { const char *sym; void *hook; void **orig; } hooks[] = {
         { "_Z19GameData_GetFatiguev",          (void *)hooked_GetFatigue,          (void **)&orig_GetFatigue },
@@ -104,7 +111,7 @@ static void installRuleHooks(void) {
     for (unsigned i = 0; i < sizeof(hooks)/sizeof(hooks[0]); i++) {
         void *sym = dlsym(RTLD_DEFAULT, hooks[i].sym);
         if (sym) {
-            MSHookFunction(sym, hooks[i].hook, hooks[i].orig);
+            hookFn(sym, hooks[i].hook, hooks[i].orig);
         }
     }
 }
@@ -280,21 +287,32 @@ static void floatTapped(void) {
 @end
 
 static void installMenuUI(void) {
-    dispatch_async(dispatch_get_main_queue(), ^{
-        CGRect screen = [UIScreen mainScreen].bounds;
-        gFloatButton = [UIButton buttonWithType:UIButtonTypeSystem];
-        gFloatButton.frame = CGRectMake(screen.size.width - 64, 80, 52, 52);
-        [gFloatButton setTitle:@"XSS" forState:UIControlStateNormal];
-        [gFloatButton setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
-        gFloatButton.titleLabel.font = [UIFont boldSystemFontOfSize:14];
-        gFloatButton.backgroundColor = [UIColor colorWithRed:0.85 green:0.14 blue:0.14 alpha:0.9];
-        gFloatButton.layer.cornerRadius = 26;
-        [gFloatButton addTarget:[XSSMenuUIBridge class]
-                         action:@selector(floatTapped)
-               forControlEvents:UIControlEventTouchUpInside];
+    // Retry until the game has a key window (it may not exist 2s after
+    // load). Tries up to 10 times, 1s apart, then gives up quietly.
+    __block int attempts = 0;
+    void (^tryInstall)(void) = ^{
         UIWindow *key = [UIApplication sharedApplication].keyWindow;
-        if (key) [key addSubview:gFloatButton];
-    });
+        if (key) {
+            CGRect screen = [UIScreen mainScreen].bounds;
+            gFloatButton = [UIButton buttonWithType:UIButtonTypeSystem];
+            gFloatButton.frame = CGRectMake(screen.size.width - 64, 80, 52, 52);
+            [gFloatButton setTitle:@"XSS" forState:UIControlStateNormal];
+            [gFloatButton setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
+            gFloatButton.titleLabel.font = [UIFont boldSystemFontOfSize:14];
+            gFloatButton.backgroundColor = [UIColor colorWithRed:0.85 green:0.14 blue:0.14 alpha:0.9];
+            gFloatButton.layer.cornerRadius = 26;
+            [gFloatButton addTarget:[XSSMenuUIBridge class]
+                             action:@selector(floatTapped)
+                   forControlEvents:UIControlEventTouchUpInside];
+            [key addSubview:gFloatButton];
+            return;
+        }
+        if (++attempts < 10) {
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)),
+                           dispatch_get_main_queue(), tryInstall);
+        }
+    };
+    dispatch_async(dispatch_get_main_queue(), tryInstall);
 }
 
 // ---------------------------------------------------------------------------
