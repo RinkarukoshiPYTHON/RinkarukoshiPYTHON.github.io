@@ -60,12 +60,14 @@ jobs:
           echo "Using simulator: $UDID"
           xcrun simctl boot "$UDID" || true
           xcrun simctl install "$UDID" DylibTest.app
-          echo "=== launching test app (foreground, 25s timeout) ==="
-          timeout 25 xcrun simctl launch --console "$UDID" com.xss.dylibtest > simtest.log 2>&1 || true
-          echo "=== test log (console) ==="
-          cat simtest.log
-          echo "=== test log (unified log, backup) ==="
-          xcrun simctl spawn "$UDID" log show --predicate 'process == "DylibTest"' --style compact --last 2m 2>&1 | head -50 || true
+          echo "=== launching test app (background, 20s) ==="
+          xcrun simctl launch "$UDID" com.xss.dylibtest > launch.out 2>&1 &
+          LAUNCH_PID=$!
+          sleep 20
+          kill $LAUNCH_PID 2>/dev/null || true
+          echo "=== launch output ==="
+          cat launch.out
+          echo "=== test log (unified log) ==="
+          xcrun simctl spawn "$UDID" log show --predicate 'process == "DylibTest"' --style compact --last 3m 2>&1 | head -60 || true
           echo "=== checking for PASS/FAIL ==="
-          if grep -q "PASS: dylib loaded" simtest.log; then echo "SIMTEST RESULT: PASS"; else echo "SIMTEST RESULT: FAIL or INCONCLUSIVE (see log)"; fi
-          if grep -q "FAIL" simtest.log; then echo "FAIL markers found"; fi
+          if xcrun simctl spawn "$UDID" log show --predicate 'process == "DylibTest"' --style compact --last 3m 2>&1 | grep -q "PASS: dylib loaded"; then echo "SIMTEST RESULT: PASS"; else echo "SIMTEST RESULT: FAIL or INCONCLUSIVE (see log)"; fi
