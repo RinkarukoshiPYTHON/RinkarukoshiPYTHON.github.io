@@ -10,6 +10,12 @@ jobs:
       - name: Check out repo
         uses: actions/checkout@v4
 
+      - name: Show toolchain and runtimes
+        run: |
+          xcodebuild -version
+          echo "=== available Simulator runtimes ==="
+          xcrun simctl list runtimes
+
       - name: Compile dylib for iOS Simulator (arm64)
         run: |
           xcrun -sdk iphonesimulator clang -arch arm64 \
@@ -40,6 +46,23 @@ jobs:
             <key>LSRequiresIPhoneOS</key><true/>
             <key>UISupportedInterfaceOrientations</key>
             <array><string>UIInterfaceOrientationPortrait</string></array>
+            <key>UIApplicationSceneManifest</key>
+            <dict>
+              <key>UIApplicationSupportsMultipleScenes</key>
+              <false/>
+              <key>UISceneConfigurations</key>
+              <dict>
+                <key>UIWindowSceneSessionRoleApplication</key>
+                <array>
+                  <dict>
+                    <key>UISceneConfigurationName</key>
+                    <string>Default Configuration</string>
+                    <key>UISceneDelegateClassName</key>
+                    <string>SceneDelegate</string>
+                  </dict>
+                </array>
+              </dict>
+            </dict>
           </dict>
           </plist>
           PLIST
@@ -57,6 +80,8 @@ jobs:
           UDID=$(xcrun simctl list devices available | grep -i "iPhone 15" | head -1 | grep -oE '[0-9A-F-]{36}' | head -1)
           if [ -z "$UDID" ]; then UDID=$(xcrun simctl list devices available | grep -i "iphone" | head -1 | grep -oE '[0-9A-F-]{36}' | head -1); fi
           echo "Using simulator: $UDID"
+          echo "=== runtime of chosen simulator ==="
+          xcrun simctl list devices available | grep "$UDID" || true
           xcrun simctl boot "$UDID" || true
           xcrun simctl install "$UDID" DylibTest.app
           echo "=== launching test app (foreground) ==="
