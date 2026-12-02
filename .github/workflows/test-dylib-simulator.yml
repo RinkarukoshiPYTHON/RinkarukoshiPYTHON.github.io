@@ -1,0 +1,72 @@
+name: Test XSS Mod Menu in Simulator
+
+on:
+  workflow_dispatch:
+
+jobs:
+  simtest:
+    runs-on: macos-latest
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Compile dylib for iOS Simulator (arm64)
+        run: |
+          xcrun -sdk iphonesimulator clang -arch arm64 \
+            -dynamiclib -mios-simulator-version-min=12.0 \
+            -framework UIKit -framework Foundation \
+            -undefined dynamic_lookup \
+            -I nba2k20-ios/modmenu \
+            -o XSSModMenu-sim.dylib \
+            nba2k20-ios/modmenu/XSSModMenu.mm
+          file XSSModMenu-sim.dylib
+          ls -la XSSModMenu-sim.dylib
+
+      - name: Build minimal test app (loads the dylib, logs result)
+        run: |
+          mkdir -p DylibTest.app
+          cp XSSModMenu-sim.dylib DylibTest.app/XSSModMenu.dylib
+          cat > DylibTest.app/Info.plist << 'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleExecutable</key><string>DylibTest</string>
+            <key>CFBundleIdentifier</key><string>com.xss.dylibtest</string>
+            <key>CFBundleName</key><string>DylibTest</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>CFBundleShortVersionString</key><string>1.0</string>
+            <key>CFBundleVersion</key><string>1</string>
+            <key>LSRequiresIPhoneOS</key><true/>
+            <key>UILaunchStoryboardName</key><string></string>
+            <key>UISupportedInterfaceOrientations</key>
+            <array><string>UIInterfaceOrientationPortrait</string></array>
+          </dict>
+          </plist>
+          PLIST
+          xcrun -sdk iphonesimulator clang -arch arm64 \
+            -mios-simulator-version-min=12.0 \
+            -framework UIKit -framework Foundation \
+            -o DylibTest.app/DylibTest \
+            nba2k20-ios/modmenu/simtest/DylibTest/main.m
+          file DylibTest.app/DylibTest
+          ls -la DylibTest.app/
+
+      - name: Boot Simulator and run test app
+        run: |
+          xcrun simctl list devices | grep -i "iphone" | head -5
+          UDID=$(xcrun simctl list devices available | grep -i "iPhone 15" | head -1 | grep -oE '[0-9A-F-]{36}' | head -1)
+          if [ -z "$UDID" ]; then UDID=$(xcrun simctl list devices available | grep -i "iphone" | head -1 | grep -oE '[0-9A-F-]{36}' | head -1); fi
+          echo "Using simulator: $UDID"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl install "$UDID" DylibTest.app
+          echo "=== launching test app (5s) ==="
+          xcrun simctl launch --console "$UDID" com.xss.dylibtest > simtest.log 2>&1 &
+          LAUNCH_PID=$!
+          sleep 8
+          kill $LAUNCH_PID 2>/dev/null || true
+          echo "=== test log ==="
+          cat simtest.log
+          echo "=== checking for PASS/FAIL ==="
+          if grep -q "PASS: dylib loaded" simtest.log; then echo "SIMTEST RESULT: PASS"; else echo "SIMTEST RESULT: FAIL or INCONCLUSIVE (see log)"; fi
+          if grep -q "FAIL" simtest.log; then echo "FAIL markers found"; fi
