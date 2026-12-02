@@ -1,6 +1,12 @@
 // Minimal iOS app that loads XSSModMenu.dylib at launch and writes the result
 // to a file (Documents/dylibtest-result.txt) — file-based, no log capture needed.
 // If the dylib loads + its constructor runs without crashing, the test passes.
+//
+// NOTE: uses the UIScene lifecycle (TN3187). Apps built with the latest SDK
+// must adopt scenes "or they fail to launch" — in iOS 27 the app "shows its
+// launch screen then quits" with "UIScene life cycle is required for apps
+// built with this SDK". The pre-scene AppDelegate-only version died within
+// 0.5s of launch with no heartbeat, which matches that failure exactly.
 #import <UIKit/UIKit.h>
 #import <dlfcn.h>
 
@@ -23,23 +29,26 @@ static void appendHeartbeat(NSString *text) {
     }
 }
 
-@interface AppDelegate : UIResponder <UIApplicationDelegate>
+@interface SceneDelegate : UIResponder <UIWindowSceneDelegate>
 @property (strong, nonatomic) UIWindow *window;
 @end
 
-@implementation AppDelegate
-- (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions {
+@implementation SceneDelegate
+- (void)scene:(UIScene *)scene willConnectToSession:(UISceneSession *)session options:(UISceneConnectionOptions *)connectionOptions {
+    UIWindowScene *ws = (UIWindowScene *)scene;
     // Diagnostic marker: written FIRST, before anything else. If this file
     // exists but no LOADED/FAIL file does, the crash is inside dlopen.
-    // If even this file is missing, the app never reached didFinishLaunching.
-    writeResult(@"STARTED: app launched, didFinishLaunching entered");
-    self.window = [[UIWindow alloc] initWithFrame:[[UIScreen mainScreen] bounds]];
-    self.window.backgroundColor = [UIColor whiteColor];
+    // If even this file is missing, the scene never connected.
+    writeResult(@"STARTED: scene connected, willConnectToSession entered");
+    self.window = [[UIWindow alloc] initWithWindowScene:ws];
+    UIViewController *vc = [[UIViewController alloc] init];
+    vc.view.backgroundColor = [UIColor whiteColor];
+    self.window.rootViewController = vc;
     [self.window makeKeyAndVisible];
     NSString *dylibPath = [[NSBundle mainBundle] pathForResource:@"XSSModMenu" ofType:@"dylib"];
     if (!dylibPath) {
         writeResult(@"FAIL: dylib not found in bundle");
-        return YES;
+        return;
     }
     // Heartbeat: every 0.5s, append a timestamp. Tells us exactly when the
     // app died (last heartbeat) vs. when the 2s dispatches fire.
@@ -53,7 +62,7 @@ static void appendHeartbeat(NSString *text) {
     void *handle = dlopen([dylibPath UTF8String], RTLD_LAZY);
     if (!handle) {
         writeResult([NSString stringWithFormat:@"FAIL: dlopen failed: %s", dlerror()]);
-        return YES;
+        return;
     }
     // dlopen returned — write a marker immediately, so a later crash is
     // distinguishable from a crash inside dlopen (constructor).
@@ -63,7 +72,17 @@ static void appendHeartbeat(NSString *text) {
         NSUInteger windowCount = [[UIApplication sharedApplication].windows count];
         writeResult([NSString stringWithFormat:@"PASS: dylib loaded, constructor ran, 2s elapsed, app still alive, windows=%lu", (unsigned long)windowCount]);
     });
-    return YES;
+}
+@end
+
+@interface AppDelegate : UIResponder <UIApplicationDelegate>
+@end
+
+@implementation AppDelegate
+- (UISceneConfiguration *)application:(UIApplication *)application configurationForConnectingSceneSession:(UISceneSession *)connectingSceneSession options:(UISceneConnectionOptions *)options {
+    UISceneConfiguration *config = [[UISceneConfiguration alloc] initWithName:@"Default Configuration" sessionRole:connectingSceneSession.role];
+    config.delegateClass = [SceneDelegate class];
+    return config;
 }
 @end
 
