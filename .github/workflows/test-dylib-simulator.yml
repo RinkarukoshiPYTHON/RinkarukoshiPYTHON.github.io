@@ -38,7 +38,6 @@ jobs:
             <key>CFBundleShortVersionString</key><string>1.0</string>
             <key>CFBundleVersion</key><string>1</string>
             <key>LSRequiresIPhoneOS</key><true/>
-            <key>UILaunchStoryboardName</key><string></string>
             <key>UISupportedInterfaceOrientations</key>
             <array><string>UIInterfaceOrientationPortrait</string></array>
           </dict>
@@ -60,11 +59,14 @@ jobs:
           echo "Using simulator: $UDID"
           xcrun simctl boot "$UDID" || true
           xcrun simctl install "$UDID" DylibTest.app
-          echo "=== launching test app (background, 15s) ==="
-          xcrun simctl launch "$UDID" com.xss.dylibtest > launch.out 2>&1 &
-          LAUNCH_PID=$!
+          echo "=== launching test app (foreground) ==="
+          xcrun simctl launch "$UDID" com.xss.dylibtest > launch.out 2>&1
+          echo "launch exit code: $?"
+          cat launch.out
+          echo "=== waiting 15s for app to run ==="
           sleep 15
-          kill $LAUNCH_PID 2>/dev/null || true
+          echo "=== is the app process running? ==="
+          xcrun simctl spawn "$UDID" ps aux 2>&1 | grep -i dylibtest || echo "DylibTest process NOT found"
           echo "=== reading result file ==="
           CONTAINER=$(xcrun simctl get_app_container "$UDID" com.xss.dylibtest data 2>/dev/null || true)
           echo "Container: $CONTAINER"
@@ -74,7 +76,5 @@ jobs:
             echo "=== checking for PASS ==="
             if grep -q "^PASS" "$CONTAINER/Documents/dylibtest-result.txt"; then echo "SIMTEST RESULT: PASS"; else echo "SIMTEST RESULT: FAIL"; fi
           else
-            echo "SIMTEST RESULT: FAIL or INCONCLUSIVE (no result file — app may have crashed before writing)"
-            echo "=== launch output ==="
-            cat launch.out
+            echo "SIMTEST RESULT: FAIL or INCONCLUSIVE (no result file)"
           fi
