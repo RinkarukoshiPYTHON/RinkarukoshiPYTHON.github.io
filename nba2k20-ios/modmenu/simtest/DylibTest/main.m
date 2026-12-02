@@ -10,6 +10,19 @@ static void writeResult(NSString *text) {
     [text writeToFile:file atomically:YES encoding:NSUTF8StringEncoding error:nil];
 }
 
+static void appendHeartbeat(NSString *text) {
+    NSArray *paths = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES);
+    NSString *file = [[paths firstObject] stringByAppendingPathComponent:@"heartbeat.txt"];
+    NSFileHandle *fh = [NSFileHandle fileHandleForWritingAtPath:file];
+    if (!fh) {
+        [text writeToFile:file atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    } else {
+        [fh seekToEndOfFile];
+        [fh writeData:[[text stringByAppendingString:@"\n"] dataUsingEncoding:NSUTF8StringEncoding]];
+        [fh closeFile];
+    }
+}
+
 @interface AppDelegate : UIResponder <UIApplicationDelegate>
 @property (strong, nonatomic) UIWindow *window;
 @end
@@ -28,9 +41,15 @@ static void writeResult(NSString *text) {
         writeResult(@"FAIL: dylib not found in bundle");
         return YES;
     }
-    // RTLD_LAZY: defer symbol resolution (closer to how LC_LOAD_DYLIB loads
-    // the dylib in the real game). RTLD_NOW would fail the load if any
-    // CydiaSubstrate symbol cannot resolve in the Simulator.
+    // Heartbeat: every 0.5s, append a timestamp. Tells us exactly when the
+    // app died (last heartbeat) vs. when the 2s dispatches fire.
+    __block int beat = 0;
+    [NSTimer scheduledTimerWithTimeInterval:0.5 repeats:YES block:^(NSTimer *t) {
+        appendHeartbeat([NSString stringWithFormat:@"beat %d t=%.1fs", ++beat, beat * 0.5]);
+        if (beat >= 20) [t invalidate];
+    }];
+    // dlopen the dylib (RTLD_LAZY: defer symbol resolution, closer to how
+    // LC_LOAD_DYLIB loads the dylib in the real game).
     void *handle = dlopen([dylibPath UTF8String], RTLD_LAZY);
     if (!handle) {
         writeResult([NSString stringWithFormat:@"FAIL: dlopen failed: %s", dlerror()]);
