@@ -1,0 +1,27 @@
+name: Build XSS Metallib
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Compile Metal shaders to metallib (iOS, arm64)
+        run: |
+          xcodebuild -version
+          xcrun -sdk iphoneos metal -c metal-shaders/xss_shaders.metal -o xss_shaders.air
+          xcrun -sdk iphoneos metallib xss_shaders.air -o xss_shaders.metallib
+          ls -la xss_shaders.metallib
+          file xss_shaders.metallib
+          echo "=== functions in the metallib ==="
+          xcrun -sdk iphoneos metallib -display xss_shaders.metallib 2>&1 | head -40 || strings xss_shaders.metallib | grep -E "vertex_|fragment_|compute_" | sort -u
+
+      - name: Upload metallib artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: XSSMetallib
+          path: xss_shaders.metallib
