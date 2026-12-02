@@ -16,6 +16,10 @@ static void writeResult(NSString *text) {
 
 @implementation AppDelegate
 - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions {
+    // Diagnostic marker: written FIRST, before anything else. If this file
+    // exists but no LOADED/FAIL file does, the crash is inside dlopen.
+    // If even this file is missing, the app never reached didFinishLaunching.
+    writeResult(@"STARTED: app launched, didFinishLaunching entered");
     self.window = [[UIWindow alloc] initWithFrame:[[UIScreen mainScreen] bounds]];
     self.window.backgroundColor = [UIColor whiteColor];
     [self.window makeKeyAndVisible];
@@ -24,7 +28,10 @@ static void writeResult(NSString *text) {
         writeResult(@"FAIL: dylib not found in bundle");
         return YES;
     }
-    void *handle = dlopen([dylibPath UTF8String], RTLD_NOW);
+    // RTLD_LAZY: defer symbol resolution (closer to how LC_LOAD_DYLIB loads
+    // the dylib in the real game). RTLD_NOW would fail the load if any
+    // CydiaSubstrate symbol cannot resolve in the Simulator.
+    void *handle = dlopen([dylibPath UTF8String], RTLD_LAZY);
     if (!handle) {
         writeResult([NSString stringWithFormat:@"FAIL: dlopen failed: %s", dlerror()]);
         return YES;
