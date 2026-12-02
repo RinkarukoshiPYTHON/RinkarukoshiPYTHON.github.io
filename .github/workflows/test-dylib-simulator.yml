@@ -78,3 +78,9 @@ jobs:
           else
             echo "SIMTEST RESULT: FAIL or INCONCLUSIVE (no result file)"
           fi
+          echo "=== heartbeat.txt (when did the app die?) ==="
+          if [ -n "$CONTAINER" ] && [ -f "$CONTAINER/Documents/heartbeat.txt" ]; then
+            cat "$CONTAINER/Documents/heartbeat.txt"
+          else
+            echo "(no heartbeat file)"
+          fi
