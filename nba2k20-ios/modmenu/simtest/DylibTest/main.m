@@ -29,6 +29,9 @@ static void writeResult(NSString *text) {
         writeResult([NSString stringWithFormat:@"FAIL: dlopen failed: %s", dlerror()]);
         return YES;
     }
+    // dlopen returned — write a marker immediately, so a later crash is
+    // distinguishable from a crash inside dlopen (constructor).
+    writeResult(@"LOADED: dlopen returned, constructor did not crash");
     // Give the dylib's deferred UI work a moment, then write the result.
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
         NSUInteger windowCount = [[UIApplication sharedApplication].windows count];

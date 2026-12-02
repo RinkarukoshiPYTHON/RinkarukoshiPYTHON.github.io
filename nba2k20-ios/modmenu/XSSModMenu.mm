@@ -286,33 +286,40 @@ static void floatTapped(void) {
 + (void)floatTapped { floatTapped(); }
 @end
 
+// Retry until the game has a key window (it may not exist 2s after load).
+// Plain C function (no self-referential block) — a block that references
+// itself without __block captures a garbage pointer and crashes.
+static int gMenuUIAttempts = 0;
+static void tryInstallMenuUI(void) {
+    UIWindow *key = [UIApplication sharedApplication].keyWindow;
+    if (key) {
+        CGRect screen = [UIScreen mainScreen].bounds;
+        gFloatButton = [UIButton buttonWithType:UIButtonTypeSystem];
+        gFloatButton.frame = CGRectMake(screen.size.width - 64, 80, 52, 52);
+        [gFloatButton setTitle:@"XSS" forState:UIControlStateNormal];
+        [gFloatButton setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
+        gFloatButton.titleLabel.font = [UIFont boldSystemFontOfSize:14];
+        gFloatButton.backgroundColor = [UIColor colorWithRed:0.85 green:0.14 blue:0.14 alpha:0.9];
+        gFloatButton.layer.cornerRadius = 26;
+        [gFloatButton addTarget:[XSSMenuUIBridge class]
+                         action:@selector(floatTapped)
+               forControlEvents:UIControlEventTouchUpInside];
+        [key addSubview:gFloatButton];
+        gMenuUIAttempts = 0;
+        return;
+    }
+    if (++gMenuUIAttempts < 10) {
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)),
+                       dispatch_get_main_queue(), ^{
+            tryInstallMenuUI();
+        });
+    }
+}
+
 static void installMenuUI(void) {
-    // Retry until the game has a key window (it may not exist 2s after
-    // load). Tries up to 10 times, 1s apart, then gives up quietly.
-    __block int attempts = 0;
-    void (^tryInstall)(void) = ^{
-        UIWindow *key = [UIApplication sharedApplication].keyWindow;
-        if (key) {
-            CGRect screen = [UIScreen mainScreen].bounds;
-            gFloatButton = [UIButton buttonWithType:UIButtonTypeSystem];
-            gFloatButton.frame = CGRectMake(screen.size.width - 64, 80, 52, 52);
-            [gFloatButton setTitle:@"XSS" forState:UIControlStateNormal];
-            [gFloatButton setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
-            gFloatButton.titleLabel.font = [UIFont boldSystemFontOfSize:14];
-            gFloatButton.backgroundColor = [UIColor colorWithRed:0.85 green:0.14 blue:0.14 alpha:0.9];
-            gFloatButton.layer.cornerRadius = 26;
-            [gFloatButton addTarget:[XSSMenuUIBridge class]
-                             action:@selector(floatTapped)
-                   forControlEvents:UIControlEventTouchUpInside];
-            [key addSubview:gFloatButton];
-            return;
-        }
-        if (++attempts < 10) {
-            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)),
-                           dispatch_get_main_queue(), tryInstall);
-        }
-    };
-    dispatch_async(dispatch_get_main_queue(), tryInstall);
+    dispatch_async(dispatch_get_main_queue(), ^{
+        tryInstallMenuUI();
+    });
 }
 
 // ---------------------------------------------------------------------------
