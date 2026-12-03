@@ -65,8 +65,7 @@ static NSString *XSSCaptureDocsDir(void) {
 static id XSSHookNewLibraryWithSource(id self, SEL _cmd, NSString *source, MTLCompileOptions *options, NSError **error) {
     int n = atomic_fetch_add(&gCaptureCounter, 1);
     @try {
-        NSString *path = [[XSSCaptureDocsDir() stringByAppendingPathComponent:
-            [NSString stringWithFormat:@"mtl_source_%03d.metal", n]] ;
+        NSString *path = [XSSCaptureDocsDir() stringByAppendingPathComponent:[NSString stringWithFormat:@"mtl_source_%03d.metal", n]];
         BOOL ok = [source writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
         NSLog(@"[XSSMetalCapture] newLibraryWithSource: #%d sourceLen=%lu fastMath=%d wrote=%d path=%@",
               n, (unsigned long)source.length, (int)(options ? options.fastMathEnabled : -1), (int)ok, path);
@@ -80,9 +79,8 @@ static id XSSHookNewLibraryWithSource(id self, SEL _cmd, NSString *source, MTLCo
 static id XSSHookNewLibraryWithData(id self, SEL _cmd, NSData *data, NSError **error) {
     int n = atomic_fetch_add(&gCaptureCounter, 1);
     @try {
-        NSString *path = [[XSSCaptureDocsDir() stringByAppendingPathComponent:
-            [NSString stringWithFormat:@"mtl_data_%03d.bin", n]];
-        BOOL ok = [data writeToFile:path atomically:YES error:nil];
+        NSString *path = [XSSCaptureDocsDir() stringByAppendingPathComponent:[NSString stringWithFormat:@"mtl_data_%03d.bin", n]];
+        BOOL ok = [data writeToFile:path atomically:YES];
         const unsigned char *b = (const unsigned char *)data.bytes;
         NSString *magic = @"<short>";
         if (data.length >= 4) {
