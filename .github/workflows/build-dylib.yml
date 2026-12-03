@@ -20,8 +20,24 @@ jobs:
           nba2k20-ios/modmenu/XSSModMenu.mm
           ls -la XSSModMenu.dylib
           file XSSModMenu.dylib
-      - name: Upload dylib artifact
+      - name: Compile XSSMetalCapture dylib (arm64 iOS)
+        run: |
+          xcrun -sdk iphoneos clang -arch arm64 \
+          -dynamiclib -mios-version-min=12.0 \
+          -framework Metal -framework Foundation \
+          -undefined dynamic_lookup \
+          -I nba2k20-ios/modmenu \
+          -o XSSMetalCapture.dylib \
+          nba2k20-ios/modmenu/XSSMetalCapture.mm
+          ls -la XSSMetalCapture.dylib
+          file XSSMetalCapture.dylib
+      - name: Upload dylib artifacts
         uses: actions/upload-artifact@v4
         with:
           name: XSSModMenu-dylib
           path: XSSModMenu.dylib
+      - name: Upload capture dylib artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: XSSMetalCapture-dylib
+          path: XSSMetalCapture.dylib
